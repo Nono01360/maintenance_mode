@@ -73,6 +73,13 @@ cancel_schedule:
       selector:
         text:
 
+extend:
+  fields:
+    duration:
+      required: true
+      selector:
+        duration:
+
 clear_history:
   fields:
     older_than:

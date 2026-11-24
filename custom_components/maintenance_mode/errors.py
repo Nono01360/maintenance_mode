@@ -12,6 +12,9 @@ from homeassistant.exceptions import ServiceValidationError
 CATALOG: dict[str, dict[str, str]] = {
     "fr": {
         "no_current": "Aucune maintenance en cours.",
+        "no_end_to_extend": "Cette maintenance n'a pas d'heure de fin : rien à prolonger.",
+        "extend_range": "La prolongation doit durer entre 1 minute et 7 jours.",
+        "extend_max_duration": "Cette prolongation dépasse la durée maximale d'une maintenance ({max} min).",
         "end_overlaps_scheduled": "La fin chevauche une maintenance planifiée.",
         "max_windows": "Maximum {max} maintenances planifiées.",
         "not_loaded": "L'intégration Mode maintenance n'est pas chargée.",
@@ -41,6 +44,9 @@ CATALOG: dict[str, dict[str, str]] = {
     },
     "en": {
         "no_current": "No maintenance in progress.",
+        "no_end_to_extend": "This maintenance has no end time: nothing to extend.",
+        "extend_range": "The extension must last between 1 minute and 7 days.",
+        "extend_max_duration": "This extension exceeds the maximum duration of a maintenance ({max} min).",
         "end_overlaps_scheduled": "The end overlaps a scheduled maintenance.",
         "max_windows": "Maximum {max} scheduled maintenances.",
         "not_loaded": "The Maintenance mode integration is not loaded.",

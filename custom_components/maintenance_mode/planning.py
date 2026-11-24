@@ -7,6 +7,9 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.util import dt as dt_util
 
+from .errors import MaintenanceError
+from .window import overlap
+
 
 class PlanningMixin:
     """Suppose `hass`, `config`, `current`, `schedule`, `notified`, `_lock`, `_timer`, `_unloaded`, `_commit`,
@@ -47,6 +50,26 @@ class PlanningMixin:
         if self._timer:
             self._timer()
             self._timer = None
+
+    async def async_extend(self, delta: timedelta) -> None:
+        """Prolonge la maintenance en cours de `delta` (1 minute à 7 jours) ; l'état est enregistré tout de suite."""
+        async with self._lock:
+            cur = self.current
+            if cur is None:
+                raise MaintenanceError("no_current")
+            if cur.end is None:
+                raise MaintenanceError("no_end_to_extend")
+            if not timedelta(minutes=1) <= delta <= timedelta(days=7):
+                raise MaintenanceError("extend_range")
+            new_end = cur.end + delta
+            cap = self._max_cap(cur.max_minutes)
+            if cap and new_end - cur.start > cap:
+                raise MaintenanceError("extend_max_duration", max=int(cap.total_seconds() // 60))
+            if any(overlap(cur.start, new_end, w.start, w.end) for w in self.schedule):
+                raise MaintenanceError("end_overlaps_scheduled")
+            cur.end = new_end
+            self.notified = [k for k in self.notified if k != f"{cur.id}:end_soon"]   # nouveau rappel avant la nouvelle fin
+            await self._commit(now=True)
 
     @callback
     def _reschedule(self) -> None:

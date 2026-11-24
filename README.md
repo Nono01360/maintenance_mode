@@ -198,6 +198,7 @@ maintenance réelle.
 | `maintenance_mode.stop` | termine la maintenance en cours |
 | `maintenance_mode.schedule` | planifie (`start`, `duration` ou `end`, `repeat`: `none`/`daily`/`weekly`/`monthly`, …) |
 | `maintenance_mode.preview` | test à blanc : renvoie ce qui serait suspendu / protégé / bloqué (`pages`, `pause_automations`), sans effet |
+| `maintenance_mode.extend` | prolonge la maintenance en cours de `duration` (1 minute à 7 jours) ; elle doit avoir une fin ; refusé si la durée maximale serait dépassée ou si la nouvelle fin chevauche une maintenance planifiée ; un nouveau rappel « avant la fin » est envoyé avant la nouvelle fin |
 | `maintenance_mode.cancel_schedule` | supprime une maintenance planifiée (`window_id`) |
 | `maintenance_mode.clear_history` | efface l'historique ; `older_than` (durée) limite aux entrées plus anciennes |
 
