@@ -66,6 +66,13 @@
         "weekly": "Every week",
         "monthly": "Every month"
       }
+    },
+    "severity": {
+      "options": {
+        "info": "Information (nothing is blocked)",
+        "warning": "Warning (nothing is blocked)",
+        "blocking": "Blocking"
+      }
     }
   },
   "services": {
@@ -96,6 +103,10 @@
         "max_minutes": {
           "name": "Maximum duration",
           "description": "Maximum duration in minutes for this maintenance (empty = default setting, 0 = no limit)."
+        },
+        "severity": {
+          "name": "Severity",
+          "description": "Information and warning block nobody (banner only); blocking shows the maintenance page."
         }
       }
     },
@@ -138,6 +149,10 @@
         "max_minutes": {
           "name": "Maximum duration",
           "description": "Maximum duration in minutes for this maintenance (empty = default setting, 0 = no limit)."
+        },
+        "severity": {
+          "name": "Severity",
+          "description": "Information and warning block nobody (banner only); blocking shows the maintenance page."
         }
       }
     },

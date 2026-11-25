@@ -66,6 +66,13 @@
         "weekly": "Toutes les semaines",
         "monthly": "Tous les mois"
       }
+    },
+    "severity": {
+      "options": {
+        "info": "Information (rien n'est bloqué)",
+        "warning": "Avertissement (rien n'est bloqué)",
+        "blocking": "Bloquante"
+      }
     }
   },
   "services": {
@@ -96,6 +103,10 @@
         "max_minutes": {
           "name": "Durée maximale",
           "description": "Durée maximale en minutes pour cette maintenance (vide = réglage par défaut, 0 = sans limite)."
+        },
+        "severity": {
+          "name": "Gravité",
+          "description": "Information et avertissement ne bloquent personne (bandeau seulement) ; bloquante affiche la page de maintenance."
         }
       }
     },
@@ -138,6 +149,10 @@
         "max_minutes": {
           "name": "Durée maximale",
           "description": "Durée maximale en minutes pour cette maintenance (vide = réglage par défaut, 0 = sans limite)."
+        },
+        "severity": {
+          "name": "Gravité",
+          "description": "Information et avertissement ne bloquent personne (bandeau seulement) ; bloquante affiche la page de maintenance."
         }
       }
     },

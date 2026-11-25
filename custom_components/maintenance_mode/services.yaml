@@ -17,6 +17,15 @@ start:
       default: true
       selector:
         boolean:
+    severity:
+      default: blocking
+      selector:
+        select:
+          translation_key: severity
+          options:
+            - info
+            - warning
+            - blocking
     max_minutes:
       selector:
         number:
@@ -49,6 +58,15 @@ schedule:
       default: true
       selector:
         boolean:
+    severity:
+      default: blocking
+      selector:
+        select:
+          translation_key: severity
+          options:
+            - info
+            - warning
+            - blocking
     max_minutes:
       selector:
         number:

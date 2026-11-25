@@ -12,7 +12,7 @@ from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.util import dt as dt_util
 
 from .errors import MaintenanceError
-from .const import DOMAIN, MAX_DURATION_MINUTES, REPEATS
+from .const import DOMAIN, MAX_DURATION_MINUTES, REPEATS, SEVERITIES
 from .limits import ID, PAGES, TEXT
 from .manager import MaintenanceManager, get_manager
 
@@ -22,6 +22,7 @@ _COMMON = {
     vol.Optional("reason", default=""): TEXT,
     vol.Optional("pages", default=[]): vol.All(cv.ensure_list, PAGES),
     vol.Optional("pause_automations", default=True): cv.boolean,
+    vol.Optional("severity", default="blocking"): vol.In(SEVERITIES),
     vol.Optional("max_minutes"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_DURATION_MINUTES)),
 }
 START_SCHEMA = vol.Schema(_COMMON)
@@ -60,7 +61,7 @@ def async_register(hass: HomeAssistant) -> None:
         await _manager(hass).async_start_now(
             end=_end(d, dt_util.utcnow()),
             reason=d["reason"], pages=d["pages"], pause=d["pause_automations"],
-            by="service", max_minutes=d.get("max_minutes"),
+            by="service", max_minutes=d.get("max_minutes"), severity=d["severity"],
         )
 
     async def _stop(call: ServiceCall) -> None:
@@ -74,7 +75,7 @@ def async_register(hass: HomeAssistant) -> None:
         await _manager(hass).async_add_window(
             start=start, end=_end(d, start),
             reason=d["reason"], pages=d["pages"], pause=d["pause_automations"],
-            repeat=d["repeat"], max_minutes=d.get("max_minutes"),
+            repeat=d["repeat"], max_minutes=d.get("max_minutes"), severity=d["severity"],
         )
 
     async def _cancel(call: ServiceCall) -> None:

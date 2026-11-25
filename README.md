@@ -147,6 +147,12 @@ vue administrateur, les autres la vue utilisateur ; le propriétaire a toujours 
   Le collecteur d'erreurs n'existe que pendant une maintenance (il est retiré à la fin et au déchargement, et recréé après
   un rechargement ou un redémarrage). Les erreurs de l'intégration elle-même ne sont pas collectées. Dans les diagnostics,
   les messages d'erreur sont masqués.
+- **Gravité** (*Gravité* dans le formulaire, champ `severity` des services et des modèles) : **bloquante** (défaut : page de
+  maintenance pour les utilisateurs concernés, bandeau orange pour les exemptés), **avertissement** (personne n'est bloqué ;
+  bandeau orange affiché à tout le monde) ou **information** (personne n'est bloqué ; bandeau **bleu** avec une icône
+  dédiée). La gravité ne change **pas** la suspension des automatisations : elle dépend de l'option « Suspendre les
+  automatisations ». Une maintenance enregistrée avant la 0.10.2 est bloquante. Comme le reste de l'affichage, c'est un
+  comportement du navigateur, pas une barrière de sécurité.
 - **Suspension par lots** : les automatisations sont suspendues et réactivées par lots de 20, chaque lot avec un délai
   d'attente de 30 s. La boucle d'évènements de Home Assistant n'est jamais bloquée longtemps (200 automatisations
   = 10 lots), un lot qui échoue ou se bloque n'empêche pas les suivants (**reprise partielle**) : ses automatisations

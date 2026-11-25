@@ -57,6 +57,9 @@ LEGACY_AUTOMATIONS = "automations"
 LEGACY_ALLOWED_USERS = "allowed_users"
 LEGACY_WARN_MINUTES = "warn_minutes"
 
+# Gravité d'une maintenance (10.5) : information et avertissement ne bloquent personne, seul « blocking » affiche la page de maintenance
+SEVERITIES = ("info", "warning", "blocking")
+
 # Répétition des maintenances planifiées
 REPEATS = ("none", "daily", "weekly", "monthly")
 MAX_OCCURRENCES = 200  # garde-fou pour l'affichage calendrier

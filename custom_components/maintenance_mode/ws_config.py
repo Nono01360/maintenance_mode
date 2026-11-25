@@ -9,7 +9,7 @@ from homeassistant.components import websocket_api
 from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers import config_validation as cv
 
-from .const import HOOK_WHEN, MAX_HOOK_TIMEOUT, MAX_HOOKS, BANNER_MODES, MAX_CONFIRM_THRESHOLD, MAX_DURATION_MINUTES, NOTIFY_KINDS, PERMISSIONS, REPEATS
+from .const import HOOK_WHEN, MAX_HOOK_TIMEOUT, MAX_HOOKS, BANNER_MODES, MAX_CONFIRM_THRESHOLD, MAX_DURATION_MINUTES, NOTIFY_KINDS, PERMISSIONS, REPEATS, SEVERITIES
 from .limits import ID, MAX_ENTITIES, MAX_LIST, MAX_USERS, PAGES, TEXT, bounded_list
 from .ws_common import _command
 
@@ -23,6 +23,7 @@ _TEMPLATE = vol.Schema(
         vol.Optional("pause_automations", default=True): cv.boolean,
         vol.Optional("duration"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=1, max=525600))),
         vol.Optional("repeat", default="none"): vol.In(REPEATS),
+        vol.Optional("severity", default="blocking"): vol.In(SEVERITIES),
         vol.Optional("max_minutes"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_DURATION_MINUTES))),
     }
 )

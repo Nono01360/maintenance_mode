@@ -144,6 +144,9 @@ const T = {
     err_max_duration_exceeded: "La durée dépasse la durée maximale ({max} min).",
     err_blackout_period: "Cette période est interdite pour une maintenance ({name}).",
     err_no_end_to_extend: "Cette maintenance n'a pas d'heure de fin : rien à prolonger.", err_extend_range: "La prolongation doit durer entre 1 minute et 7 jours.", err_extend_max_duration: "Cette prolongation dépasse la durée maximale d'une maintenance ({max} min).",
+    err_severity_invalid: "Niveau de gravité invalide.",
+    sev_label: "Gravité", sev_blocking: "Bloquante (page de maintenance)", sev_warning: "Avertissement (bandeau, rien n'est bloqué)", sev_info: "Information (bandeau, rien n'est bloqué)",
+    sev_hint: "Seule « bloquante » affiche la page de maintenance aux utilisateurs concernés ; les deux autres affichent seulement un bandeau à tout le monde.",
     err_hook_loop: "Cette action est refusée depuis un hook (risque de boucle).", err_hook_aborted: "Démarrage annulé : le hook « {name} » a échoué.",
     s_hooks: "Hooks (scripts et scènes)", e_hook_aborted: "démarrage annulé par un hook",
     hooks_hint: "Un script ou une scène exécuté à un moment précis, un par un dans l'ordre de la liste, avec un délai maximum. « Annuler le démarrage » n'existe que pour « avant le début ». Réservé aux administrateurs Home Assistant.",
@@ -266,6 +269,9 @@ const T = {
     err_max_duration_exceeded: "The duration exceeds the maximum duration ({max} min).",
     err_blackout_period: "This period is forbidden for maintenance ({name}).",
     err_no_end_to_extend: "This maintenance has no end time: nothing to extend.", err_extend_range: "The extension must last between 1 minute and 7 days.", err_extend_max_duration: "This extension exceeds the maximum duration of a maintenance ({max} min).",
+    err_severity_invalid: "Invalid severity level.",
+    sev_label: "Severity", sev_blocking: "Blocking (maintenance page)", sev_warning: "Warning (banner, nothing is blocked)", sev_info: "Information (banner, nothing is blocked)",
+    sev_hint: "Only \"blocking\" shows the maintenance page to affected users; the other two only show a banner to everyone.",
     err_hook_loop: "This action is refused from a hook (loop risk).", err_hook_aborted: "Start cancelled: the hook \"{name}\" failed.",
     s_hooks: "Hooks (scripts and scenes)", e_hook_aborted: "start cancelled by a hook",
     hooks_hint: "A script or scene run at a precise moment, one at a time in list order, with a maximum delay. \"Cancel the start\" only exists for \"before start\". Home Assistant administrators only.",
@@ -666,7 +672,8 @@ class MaintenanceModePanel extends HTMLElement {
       ? w.pages.map((p) => `<span class="chip">${esc(this._pageLabel(p))}</span>`).join("")
       : `<span class="chip">${this._t("all_ha")}</span>`;
     const rep = w.repeat && w.repeat !== "none" ? `<span class="chip">↻ ${this._repeatLabel(w.repeat)}</span>` : "";
-    return `<div class="chips">${scope}${rep}</div>`;
+    const sev = w.severity && w.severity !== "blocking" ? `<span class="chip" data-role="severity">${this._t("sev_" + w.severity)}</span>` : "";
+    return `<div class="chips">${scope}${rep}${sev}</div>`;
   }
 
   _automations() {
@@ -986,6 +993,10 @@ class MaintenanceModePanel extends HTMLElement {
         <select data-action="form-repeat">${["none", "daily", "weekly", "monthly"].map((r) =>
           `<option value="${r}" ${f.repeat === r ? "selected" : ""}>${this._repeatLabel(r)}</option>`).join("")}</select>
         <span class="muted">${this._t("repeat_hint")}</span></label>` : ""}
+      <label class="field">${this._t("sev_label")}
+        <select data-action="form-severity">${["blocking", "warning", "info"].map((v) =>
+          `<option value="${v}" ${(f.severity || "blocking") === v ? "selected" : ""}>${this._t("sev_" + v)}</option>`).join("")}</select>
+        <span class="muted">${this._t("sev_hint")}</span></label>
       ${showPause ? `<label class="check"><input type="checkbox" data-action="form-pause" ${f.pause ? "checked" : ""}>
         <span>${this._t("pause_autos")}</span></label>` : ""}
       ${f.mode !== "current" && this._hass?.user?.is_owner ? `<label class="check"><input type="checkbox" data-action="form-override" ${f.override ? "checked" : ""}><span>${this._t("bo_override")}</span></label>` : ""}
@@ -1358,6 +1369,7 @@ class MaintenanceModePanel extends HTMLElement {
       custom: "", tplName: "",
       pause: w ? w.pause_automations !== false : true,
       repeat: w?.repeat || "none",
+      severity: w?.severity || "blocking",
       max: w && w.max_minutes != null ? String(w.max_minutes) : "",
       override: false, needsConfirm: 0, confirm: false,
     };
@@ -1374,6 +1386,7 @@ class MaintenanceModePanel extends HTMLElement {
     f.pages = [...(t.pages || [])];
     f.scope = f.pages.length ? "pages" : "all";
     f.pause = t.pause_automations !== false;
+    f.severity = t.severity || "blocking";
     f.repeat = t.repeat || "none";
     f.max = t.max_minutes != null ? String(t.max_minutes) : "";
     if (t.duration) {
@@ -1393,7 +1406,7 @@ class MaintenanceModePanel extends HTMLElement {
       if (mins > 0) duration = mins;
     }
     const tpl = { name, reason: f.reason.trim(), pages: f.scope === "pages" ? f.pages : [],
-      pause_automations: f.pause, duration, repeat: f.repeat, max_minutes: f.max === "" ? null : Number(f.max) };
+      pause_automations: f.pause, severity: f.severity || "blocking", duration, repeat: f.repeat, max_minutes: f.max === "" ? null : Number(f.max) };
     const templates = [...(this._data.config?.templates || []), tpl];
     if (await this._call("update_config", { templates })) { f.tplName = ""; this._render(true); }
   }
@@ -1483,6 +1496,8 @@ async _act(action, target) {
       this._render(true);
     } else if (action === "form-repeat") {
       this._form.repeat = target.value;
+    } else if (action === "form-severity") {
+      this._form.severity = target.value;
     } else if (action === "form-pause") {
       this._form.pause = target.checked; this._preview = null; this._form.needsConfirm = 0; this._form.confirm = false; this._render(true);
     } else if (action === "toggle-auto") {
@@ -1652,16 +1667,16 @@ async _act(action, target) {
         this._render(true);
         return;
       }
-      const payload = { ...base, start: iso(f.start), end, pause_automations: f.pause, repeat: f.repeat, max_minutes: f.max === "" ? null : Number(f.max), ...ovr };
+      const payload = { ...base, start: iso(f.start), end, pause_automations: f.pause, severity: f.severity || "blocking", repeat: f.repeat, max_minutes: f.max === "" ? null : Number(f.max), ...ovr };
       // CORRECTION : add_window et update_window
       ok = f.mode === "add"
         ? await this._call("add_window", payload)
         : await this._call("update_window", { window_id: f.id, ...payload });
     } else if (f.mode === "now") {
       // CORRECTION : endpoint "start" au lieu de "start_now"
-      ok = await this._call("start", { ...base, end, pause_automations: f.pause, max_minutes: f.max === "" ? null : Number(f.max), ...ovr });
+      ok = await this._call("start", { ...base, end, pause_automations: f.pause, severity: f.severity || "blocking", max_minutes: f.max === "" ? null : Number(f.max), ...ovr });
     } else {
-      ok = await this._call("update_current", { ...base, end });
+      ok = await this._call("update_current", { ...base, end, severity: f.severity || "blocking" });
     }
     
     if (ok) {

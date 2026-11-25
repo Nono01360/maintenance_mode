@@ -8,7 +8,7 @@ from typing import Any
 from homeassistant.util import dt as dt_util
 
 from .errors import MaintenanceError
-from .const import MAX_DURATION_MINUTES, MAX_REASON, MAX_TEMPLATES, REPEATS
+from .const import MAX_DURATION_MINUTES, MAX_REASON, MAX_TEMPLATES, REPEATS, SEVERITIES
 from .window import Window, clean_pages, overlap, shift
 
 
@@ -82,9 +82,16 @@ class ValidationMixin:
                     "duration": int(duration) if duration else None,
                     "max_minutes": ValidationMixin._clean_max(t.get("max_minutes")),
                     "repeat": repeat if repeat in REPEATS else "none",
+                    "severity": t.get("severity") if t.get("severity") in SEVERITIES else "blocking",
                 }
             )
         return out
+
+    @staticmethod
+    def _check_severity(severity: str) -> str:
+        if severity not in SEVERITIES:
+            raise MaintenanceError("severity_invalid")
+        return severity
 
     # ------------------------------------------------------------------ durée maximale
     @staticmethod

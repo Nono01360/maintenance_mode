@@ -12,7 +12,7 @@ from dateutil.relativedelta import relativedelta
 from homeassistant.util import dt as dt_util
 
 from .errors import MaintenanceError
-from .const import MAX_OCCURRENCES, MAX_PAGES, REPEATS
+from .const import MAX_OCCURRENCES, MAX_PAGES, REPEATS, SEVERITIES
 
 FAR = datetime(9999, 12, 31, tzinfo=dt_util.UTC)
 _STEPS = {
@@ -96,6 +96,7 @@ class Window:
     anchor_day: int | None = None  # jour du mois d'origine (répétition mensuelle)
     max_minutes: int | None = None  # durée maximale propre à cette maintenance (None = valeur par défaut, 0 = sans limite)
     capped: bool = False  # la fin a été ramenée à la durée maximale
+    severity: str = "blocking"  # info | warning | blocking (voir SEVERITIES)
     blackout_override: bool = False  # démarrée en dérogeant à une plage interdite (propriétaire)
 
     def as_dict(self, *, public: bool = False) -> dict[str, Any]:
@@ -112,6 +113,7 @@ class Window:
             "anchor_day": self.anchor_day,
             "max_minutes": self.max_minutes,
             "capped": self.capped,
+            "severity": self.severity,
             "blackout_override": self.blackout_override,
         }
         if not public:
@@ -136,6 +138,7 @@ class Window:
             anchor_day=data.get("anchor_day"),
             max_minutes=data.get("max_minutes"),
             capped=bool(data.get("capped", False)),
+            severity=data.get("severity") if data.get("severity") in SEVERITIES else "blocking",
             blackout_override=bool(data.get("blackout_override", False)),
         )
 

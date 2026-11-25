@@ -127,9 +127,11 @@ class MaintenanceManager(AccessMixin, NotificationsMixin, SuspensionMixin, Batch
     async def async_start_now(
         self, *, end: datetime | None, reason: str, pages: list[str], pause: bool, by: str = "",
         max_minutes: int | None = None, override_blackout: bool = False, confirmed: bool = True,
+        severity: str = "blocking",
     ) -> None:
         async with self._lock:
             end = self._check_end(end)
+            severity = self._check_severity(severity)
             self._check_confirmation(pause, confirmed)
             overridden = self._check_blackout(dt_util.utcnow(), override=override_blackout, by=by)
             max_minutes = self._clean_max(max_minutes)
@@ -144,6 +146,7 @@ class MaintenanceManager(AccessMixin, NotificationsMixin, SuspensionMixin, Batch
                 started_by=by,
                 max_minutes=max_minutes,
                 blackout_override=overridden,
+                severity=severity,
             )
             await self._start_with_hooks(window)
 
@@ -154,11 +157,13 @@ class MaintenanceManager(AccessMixin, NotificationsMixin, SuspensionMixin, Batch
                 await self._commit(now=True)
 
     async def async_update_current(
-        self, *, end: datetime | None, reason: str, pages: list[str]
+        self, *, end: datetime | None, reason: str, pages: list[str], severity: str | None = None
     ) -> None:
         async with self._lock:
             if not self.current:
                 raise MaintenanceError("no_current")
+            if severity is not None:
+                self.current.severity = self._check_severity(severity)
             end = self._check_end(end)
             self._check_max_duration(self.current.start, end, self.current.max_minutes)
             if end:
@@ -184,8 +189,10 @@ class MaintenanceManager(AccessMixin, NotificationsMixin, SuspensionMixin, Batch
         max_minutes: int | None = None,
         override_blackout: bool = False,
         confirmed: bool = True,
+        severity: str = "blocking",
     ) -> Window:
         async with self._lock:
+            severity = self._check_severity(severity)
             self._check_confirmation(pause, confirmed)
             if len(self.schedule) >= MAX_WINDOWS:
                 raise MaintenanceError("max_windows", max=MAX_WINDOWS)
@@ -204,6 +211,7 @@ class MaintenanceManager(AccessMixin, NotificationsMixin, SuspensionMixin, Batch
                 anchor_day=dt_util.as_local(start).day,
                 max_minutes=max_minutes,
                 blackout_override=overridden,
+                severity=severity,
             )
             self.schedule.append(window)
             self.schedule.sort(key=lambda w: w.start)
@@ -223,10 +231,12 @@ class MaintenanceManager(AccessMixin, NotificationsMixin, SuspensionMixin, Batch
         max_minutes: int | None = None,
         override_blackout: bool = False,
         confirmed: bool = True,
+        severity: str = "blocking",
     ) -> None:
         async with self._lock:
             self._check_confirmation(pause, confirmed)
             window = self._find(window_id)
+            window.severity = self._check_severity(severity)
             start, end = self._check_window(start, end, ignore_id=window_id)
             window.blackout_override = self._check_blackout(start, override=override_blackout)
             max_minutes = self._clean_max(max_minutes)

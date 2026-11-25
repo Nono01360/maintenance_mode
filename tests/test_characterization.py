@@ -270,7 +270,7 @@ async def test_stored_format(hass, hass_storage):
         "end_soon_minutes", "templates", "roles", "banner_mode", "banner_scroll", "compat_mode", "max_duration_minutes", "blackouts", "confirm_threshold", "selected_labels", "selected_areas", "excluded_automations", "excluded_labels", "hooks",
     }
     assert set(stored["data"]["current"]) == {
-        "id", "start", "end", "reason", "pages", "pause_automations", "repeat", "anchor_day", "started_by", "max_minutes", "capped", "blackout_override",
+        "id", "start", "end", "reason", "pages", "pause_automations", "repeat", "anchor_day", "started_by", "max_minutes", "capped", "blackout_override", "severity",
     }
 
 

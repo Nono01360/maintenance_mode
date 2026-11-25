@@ -187,7 +187,7 @@
       box-shadow: 0 2px 6px rgba(0,0,0,.25);
     }
     #${BAR_ID}.active { background: var(--warning-color, #ff9800); color: #1b1b1b; }
-    #${BAR_ID}.upcoming { background: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
+    #${BAR_ID}.upcoming, #${BAR_ID}.info { background: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
     #${BAR_ID} .icon { display: flex; flex: none; }
     #${BAR_ID} .viewport { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
     #${BAR_ID} .track { display: inline-block; }
@@ -712,7 +712,7 @@
     r.open = el("button", { class: "btn", type: "button" });
     r.close = el("button", { class: "close", type: "button" }, icon("mdi:close"));
     const root = el("div", { id: BAR_ID, class: kind },
-      el("span", { class: "icon" }, icon("mdi:wrench-clock")), r.viewport, r.open, r.close);
+      el("span", { class: "icon" }, icon(kind === "info" ? "mdi:information-outline" : "mdi:wrench-clock")), r.viewport, r.open, r.close);
     document.body.appendChild(root);
     return { root, r, kind, key: "", text: "", mode: null, width: 0, scrollOpt: null, pushed: -1 };
   };
@@ -784,7 +784,8 @@
     if (cur.reason) parts.push(`${tx.reason} ${cur.reason}`);
     if (cur.end) parts.push(`${tx.expectedEnd} ${fmt(cur.end, lang)} · ${rel(Math.max(0, cur.end - now), lang)}`);
     if (cur.pages?.length) parts.push(pagesText(cur.pages, hass, lang, tx));
-    renderBar("active", `active:${cur.id}`, parts.join("  ·  "),
+    // gravité « information » : bandeau bleu (comme un préavis) ; « avertissement » et « bloquante » : bandeau orange
+    renderBar(cur.severity === "info" ? "info" : "active", `active:${cur.id}`, parts.join("  ·  "),
       { scroll: st.attributes.banner_scroll !== false, canOpen, openLabel: tx.open, closeLabel: tx.close });
   };
 
@@ -867,7 +868,9 @@
     const panelHidden = rts.panelHidden;
     const barMode = st.attributes.banner_mode !== "card" && st.attributes.compat_mode !== true;   // « bar » par défaut ; carte en mode compatibilité
     const on = st.state === "on";
-    const blocked = !!(on && cur && !exempt && safe("pages bloquées", () => pageBlocked(cur.pages)) !== false);
+    // gravité : « info » et « warning » ne bloquent personne (bandeau seulement, pour tout le monde)
+    const severity = cur?.severity === "info" || cur?.severity === "warning" ? cur.severity : "blocking";
+    const blocked = !!(on && cur && !exempt && severity === "blocking" && safe("pages bloquées", () => pageBlocked(cur.pages)) !== false);
 
     // 1. Le plus important : le blocage
     if (blocked) {
@@ -879,7 +882,7 @@
         if (on) {
           removeToast();
           // Non bloqué alors que la maintenance les concernerait : on le rappelle
-          if (cur && exempt && pageBlocked(cur.pages)) {
+          if (cur && (exempt || severity !== "blocking") && pageBlocked(cur.pages)) {
             if (barMode) { removeBanner(); renderActiveBar(st, cur, hass, now, !panelHidden); }
             else { removeBar(); renderBanner(cur, hass, now, !panelHidden); }
           } else {
