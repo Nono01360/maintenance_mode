@@ -15,7 +15,7 @@ from .limits import ID, PAGES, TEXT
 from .const import MAX_DURATION_MINUTES, REPEATS, SEVERITIES, SIGNAL_STATE_UPDATED
 from .manager import get_manager
 from .ws_common import _command
-from .ws_config import ws_update_config
+from .ws_config import ws_preview_text, ws_update_config
 
 DATETIME = vol.Any(None, cv.datetime)
 MAX_MINUTES = vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_DURATION_MINUTES)))
@@ -83,6 +83,7 @@ async def ws_preview(hass, connection, msg, manager) -> dict[str, Any]:
         vol.Optional("pages", default=[]): PAGES,
         vol.Optional("pause_automations", default=True): cv.boolean,
         vol.Optional("severity", default="blocking"): vol.In(SEVERITIES),
+        vol.Optional("notify_end", default=False): cv.boolean,
         vol.Optional("max_minutes"): MAX_MINUTES,
         vol.Optional("override_blackout", default=False): cv.boolean,
         vol.Optional("confirm", default=False): cv.boolean,
@@ -100,6 +101,7 @@ async def ws_start(hass, connection, msg, manager) -> dict[str, Any]:
         override_blackout=_override(connection, msg),
         confirmed=msg["confirm"],
         severity=msg["severity"],
+        notify_end=msg["notify_end"],
     )
     return manager.state_for(connection.user)
 
@@ -142,6 +144,7 @@ _WINDOW_FIELDS = {
     vol.Optional("pages", default=[]): PAGES,
     vol.Optional("pause_automations", default=True): cv.boolean,
     vol.Optional("severity", default="blocking"): vol.In(SEVERITIES),
+        vol.Optional("notify_end", default=False): cv.boolean,
     vol.Optional("repeat", default="none"): vol.In(REPEATS),
     vol.Optional("max_minutes"): MAX_MINUTES,
     vol.Optional("override_blackout", default=False): cv.boolean,
@@ -165,6 +168,7 @@ async def ws_add_window(hass, connection, msg, manager) -> dict[str, Any]:
         override_blackout=_override(connection, msg),
         confirmed=msg["confirm"],
         severity=msg["severity"],
+        notify_end=msg["notify_end"],
     )
     return manager.state_for(connection.user)
 
@@ -190,6 +194,7 @@ async def ws_update_window(hass, connection, msg, manager) -> dict[str, Any]:
         override_blackout=_override(connection, msg),
         confirmed=msg["confirm"],
         severity=msg["severity"],
+        notify_end=msg["notify_end"],
     )
     return manager.state_for(connection.user)
 
@@ -261,6 +266,7 @@ COMMANDS = (
     ws_delete_history,
     ws_clear_history,
     ws_update_config,
+    ws_preview_text,
 )
 
 

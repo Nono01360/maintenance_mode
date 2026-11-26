@@ -23,6 +23,7 @@ _COMMON = {
     vol.Optional("pages", default=[]): vol.All(cv.ensure_list, PAGES),
     vol.Optional("pause_automations", default=True): cv.boolean,
     vol.Optional("severity", default="blocking"): vol.In(SEVERITIES),
+    vol.Optional("notify_at_end", default=False): cv.boolean,
     vol.Optional("max_minutes"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_DURATION_MINUTES)),
 }
 START_SCHEMA = vol.Schema(_COMMON)
@@ -61,7 +62,7 @@ def async_register(hass: HomeAssistant) -> None:
         await _manager(hass).async_start_now(
             end=_end(d, dt_util.utcnow()),
             reason=d["reason"], pages=d["pages"], pause=d["pause_automations"],
-            by="service", max_minutes=d.get("max_minutes"), severity=d["severity"],
+            by="service", max_minutes=d.get("max_minutes"), severity=d["severity"], notify_end=d["notify_at_end"],
         )
 
     async def _stop(call: ServiceCall) -> None:
@@ -75,7 +76,7 @@ def async_register(hass: HomeAssistant) -> None:
         await _manager(hass).async_add_window(
             start=start, end=_end(d, start),
             reason=d["reason"], pages=d["pages"], pause=d["pause_automations"],
-            repeat=d["repeat"], max_minutes=d.get("max_minutes"), severity=d["severity"],
+            repeat=d["repeat"], max_minutes=d.get("max_minutes"), severity=d["severity"], notify_end=d["notify_at_end"],
         )
 
     async def _cancel(call: ServiceCall) -> None:

@@ -127,7 +127,7 @@ class MaintenanceManager(AccessMixin, NotificationsMixin, SuspensionMixin, Batch
     async def async_start_now(
         self, *, end: datetime | None, reason: str, pages: list[str], pause: bool, by: str = "",
         max_minutes: int | None = None, override_blackout: bool = False, confirmed: bool = True,
-        severity: str = "blocking",
+        severity: str = "blocking", notify_end: bool = False,
     ) -> None:
         async with self._lock:
             end = self._check_end(end)
@@ -146,7 +146,7 @@ class MaintenanceManager(AccessMixin, NotificationsMixin, SuspensionMixin, Batch
                 started_by=by,
                 max_minutes=max_minutes,
                 blackout_override=overridden,
-                severity=severity,
+                severity=severity, notify_end=notify_end,
             )
             await self._start_with_hooks(window)
 
@@ -189,7 +189,7 @@ class MaintenanceManager(AccessMixin, NotificationsMixin, SuspensionMixin, Batch
         max_minutes: int | None = None,
         override_blackout: bool = False,
         confirmed: bool = True,
-        severity: str = "blocking",
+        severity: str = "blocking", notify_end: bool = False,
     ) -> Window:
         async with self._lock:
             severity = self._check_severity(severity)
@@ -211,7 +211,7 @@ class MaintenanceManager(AccessMixin, NotificationsMixin, SuspensionMixin, Batch
                 anchor_day=dt_util.as_local(start).day,
                 max_minutes=max_minutes,
                 blackout_override=overridden,
-                severity=severity,
+                severity=severity, notify_end=notify_end,
             )
             self.schedule.append(window)
             self.schedule.sort(key=lambda w: w.start)
@@ -231,12 +231,12 @@ class MaintenanceManager(AccessMixin, NotificationsMixin, SuspensionMixin, Batch
         max_minutes: int | None = None,
         override_blackout: bool = False,
         confirmed: bool = True,
-        severity: str = "blocking",
+        severity: str = "blocking", notify_end: bool = False,
     ) -> None:
         async with self._lock:
             self._check_confirmation(pause, confirmed)
             window = self._find(window_id)
-            window.severity = self._check_severity(severity)
+            window.severity, window.notify_end = self._check_severity(severity), notify_end
             start, end = self._check_window(start, end, ignore_id=window_id)
             window.blackout_override = self._check_blackout(start, override=override_blackout)
             max_minutes = self._clean_max(max_minutes)

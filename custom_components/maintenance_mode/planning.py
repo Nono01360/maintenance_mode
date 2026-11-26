@@ -82,7 +82,7 @@ class PlanningMixin:
             due.append(self.current.end)
         if self.schedule:
             due.append(self.schedule[0].start)
-        if self.config["notify_services"]:
+        if self.config["notify_services"] or self.config["notify_entities"]:
             kinds = self.config["notify_kinds"]
             if "pre" in kinds:
                 warn = timedelta(minutes=self.config["warn_minutes"])

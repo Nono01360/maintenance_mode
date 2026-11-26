@@ -153,6 +153,17 @@ vue administrateur, les autres la vue utilisateur ; le propriétaire a toujours 
   dédiée). La gravité ne change **pas** la suspension des automatisations : elle dépend de l'option « Suspendre les
   automatisations ». Une maintenance enregistrée avant la 0.10.2 est bloquante. Comme le reste de l'affichage, c'est un
   comportement du navigateur, pas une barrière de sécurité.
+- **Notifications : entités et textes** (Paramètres → Notifications et Textes des notifications) :
+  - en plus des services `notify.mobile_app_…`, on peut choisir des **entités `notify`** modernes (`notify.*`) : le message part
+    par `notify.send_message` en un seul appel, vers celles qui existent ;
+  - **textes personnalisables** par type (*avant le début*, *au début*, *avant la fin*, *à la fin*) : titre et message, vides =
+    texte par défaut (fr / en selon la langue de Home Assistant). Variables : `{reason}` motif, `{start}` début, `{end}` fin,
+    `{minutes}` minutes avant le début (préavis) ou la fin (rappel), `{pages}` pages. Un nom inconnu reste tel quel ; ce n'est
+    pas du `format` Python (aucun accès aux attributs). Un seul jeu de textes, quelle que soit la langue. Le bouton *Aperçu*
+    affiche le résultat sur une maintenance d'exemple, sans rien envoyer ;
+  - **Me prévenir à la fin** : une case du formulaire (et `notify_at_end` des services `start` / `schedule`) envoie la notification
+    de fin de CETTE maintenance même si le type « à la fin » est désactivé ; il faut au moins un service ou une entité.
+  Les textes et les entités sont masqués dans les diagnostics.
 - **Suspension par lots** : les automatisations sont suspendues et réactivées par lots de 20, chaque lot avec un délai
   d'attente de 30 s. La boucle d'évènements de Home Assistant n'est jamais bloquée longtemps (200 automatisations
   = 10 lots), un lot qui échoue ou se bloque n'empêche pas les suivants (**reprise partielle**) : ses automatisations

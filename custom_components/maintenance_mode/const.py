@@ -77,6 +77,11 @@ BATCH_SIZE = 20
 BATCH_TIMEOUT = 30.0
 BATCH_PAUSE = 0
 
+# Notifications (10.4) : entités notify, textes personnalisés (titre, message)
+MAX_NOTIFY_ENTITIES = 20
+MAX_NOTIFY_TITLE = 100
+MAX_NOTIFY_MESSAGE = 500
+
 # Hooks (9.4)
 HOOK_WHEN = ("before_start", "after_start", "before_end", "after_end")
 HOOK_DOMAINS = ("script", "scene")

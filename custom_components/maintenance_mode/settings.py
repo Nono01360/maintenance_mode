@@ -10,6 +10,7 @@ from homeassistant.util import dt as dt_util
 from .errors import MaintenanceError
 from .blackout import clean_blackouts
 from .hooks import clean_hooks
+from .notifications import clean_notify_entities, clean_notify_texts
 from .const import MAX_CONFIRM_THRESHOLD, MAX_DURATION_MINUTES, MAX_EXCLUDED_LABELS, BANNER_MODES, DEFAULT_MESSAGE, FORBIDDEN_NOTIFY, NOTIFY_KINDS
 from .window import parse_iso
 
@@ -82,6 +83,10 @@ class SettingsMixin:
                     for n in dict.fromkeys(changes["notify_services"])
                     if _NOTIFY_NAME.match(n) and n not in FORBIDDEN_NOTIFY
                 ][:20]
+            if "notify_entities" in changes:
+                cfg["notify_entities"] = clean_notify_entities(changes["notify_entities"])
+            if "notify_texts" in changes:
+                cfg["notify_texts"] = clean_notify_texts(changes["notify_texts"])
             if "notify_kinds" in changes:
                 cfg["notify_kinds"] = [k for k in NOTIFY_KINDS if k in changes["notify_kinds"]]
             if "banner_mode" in changes and changes["banner_mode"] in BANNER_MODES:

@@ -9,7 +9,7 @@ from homeassistant.components import websocket_api
 from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers import config_validation as cv
 
-from .const import HOOK_WHEN, MAX_HOOK_TIMEOUT, MAX_HOOKS, BANNER_MODES, MAX_CONFIRM_THRESHOLD, MAX_DURATION_MINUTES, NOTIFY_KINDS, PERMISSIONS, REPEATS, SEVERITIES
+from .const import MAX_NOTIFY_ENTITIES, MAX_NOTIFY_MESSAGE, MAX_NOTIFY_TITLE, HOOK_WHEN, MAX_HOOK_TIMEOUT, MAX_HOOKS, BANNER_MODES, MAX_CONFIRM_THRESHOLD, MAX_DURATION_MINUTES, NOTIFY_KINDS, PERMISSIONS, REPEATS, SEVERITIES
 from .limits import ID, MAX_ENTITIES, MAX_LIST, MAX_USERS, PAGES, TEXT, bounded_list
 from .ws_common import _command
 
@@ -53,6 +53,8 @@ _CONFIG_PERMS = {
     "message": "settings",
     "notify_services": "settings",
     "notify_kinds": "settings",
+    "notify_entities": "settings",
+    "notify_texts": "settings",
     "banner_mode": "settings",
     "banner_scroll": "settings",
     "compat_mode": "settings",
@@ -89,6 +91,8 @@ _HOOK = vol.Schema({
         vol.Optional("end_soon_minutes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=1440)),
         vol.Optional("message"): TEXT,
         vol.Optional("notify_services"): bounded_list(vol.All(cv.string, vol.Length(max=100)), MAX_LIST),
+        vol.Optional("notify_entities"): bounded_list(vol.All(cv.string, vol.Length(max=100)), MAX_NOTIFY_ENTITIES),
+        vol.Optional("notify_texts"): {vol.In(NOTIFY_KINDS): {vol.Optional("title", default=""): vol.All(cv.string, vol.Length(max=MAX_NOTIFY_TITLE)), vol.Optional("message", default=""): vol.All(cv.string, vol.Length(max=MAX_NOTIFY_MESSAGE))}},
         vol.Optional("notify_kinds"): bounded_list(vol.In(NOTIFY_KINDS), len(NOTIFY_KINDS)),
         vol.Optional("banner_mode"): vol.In(BANNER_MODES),
         vol.Optional("banner_scroll"): cv.boolean,
@@ -117,3 +121,17 @@ async def ws_update_config(hass, connection, msg, manager) -> dict[str, Any]:
     manager.check_config_rate()
     await manager.async_update_config(changes, actor_perms=perms)
     return manager.state_for(connection.user)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "maintenance_mode/preview_text",
+        vol.Required("kind"): vol.In(NOTIFY_KINDS),
+        vol.Optional("title", default=""): vol.All(cv.string, vol.Length(max=MAX_NOTIFY_TITLE)),
+        vol.Optional("message", default=""): vol.All(cv.string, vol.Length(max=MAX_NOTIFY_MESSAGE)),
+    }
+)
+@_command("settings")
+async def ws_preview_text(hass, connection, msg, manager) -> dict[str, Any]:
+    """Aperçu d'un texte de notification sur une maintenance d'exemple (aucun envoi)."""
+    return manager.preview_notification(msg["kind"], msg["title"], msg["message"])

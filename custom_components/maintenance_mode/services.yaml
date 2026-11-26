@@ -26,6 +26,10 @@ start:
             - info
             - warning
             - blocking
+    notify_at_end:
+      default: false
+      selector:
+        boolean:
     max_minutes:
       selector:
         number:
@@ -67,6 +71,10 @@ schedule:
             - info
             - warning
             - blocking
+    notify_at_end:
+      default: false
+      selector:
+        boolean:
     max_minutes:
       selector:
         number:

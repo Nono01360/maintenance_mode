@@ -96,6 +96,7 @@ class Window:
     anchor_day: int | None = None  # jour du mois d'origine (répétition mensuelle)
     max_minutes: int | None = None  # durée maximale propre à cette maintenance (None = valeur par défaut, 0 = sans limite)
     capped: bool = False  # la fin a été ramenée à la durée maximale
+    notify_end: bool = False  # « me prévenir à la fin » : notification de fin même si ce type est désactivé
     severity: str = "blocking"  # info | warning | blocking (voir SEVERITIES)
     blackout_override: bool = False  # démarrée en dérogeant à une plage interdite (propriétaire)
 
@@ -114,6 +115,7 @@ class Window:
             "max_minutes": self.max_minutes,
             "capped": self.capped,
             "severity": self.severity,
+            "notify_end": self.notify_end,
             "blackout_override": self.blackout_override,
         }
         if not public:
@@ -138,6 +140,7 @@ class Window:
             anchor_day=data.get("anchor_day"),
             max_minutes=data.get("max_minutes"),
             capped=bool(data.get("capped", False)),
+            notify_end=bool(data.get("notify_end", False)),
             severity=data.get("severity") if data.get("severity") in SEVERITIES else "blocking",
             blackout_override=bool(data.get("blackout_override", False)),
         )

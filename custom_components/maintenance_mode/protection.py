@@ -105,7 +105,7 @@ class ProtectionMixin:
         await self._refresh_users()
         plan = self.plan_suspension() if pause else {"suspend": [], "protected": [], "inactive": []}
         exempt = set(self.exempt_users)
-        services = self.config["notify_services"]
+        services = [*self.config["notify_services"], *self.config["notify_entities"]]
         return {
             "pause_automations": bool(pause),
             "scope": "pages" if pages else "all",

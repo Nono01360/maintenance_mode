@@ -127,6 +127,8 @@ def default_config() -> dict[str, Any]:
         "panel_access": {},      # {user_id: rôle}
         "notify_services": [],   # noms de services notify.* (ex. mobile_app_pixel)
         "notify_kinds": list(NOTIFY_KINDS),
+        "notify_entities": [],   # entités notify.* (modernes), via notify.send_message
+        "notify_texts": {},      # textes personnalisés : {type: {title, message}}
         "end_soon_minutes": DEFAULT_END_SOON_MINUTES,
         "templates": [],
         "roles": [],             # rôles personnalisés : [{id, name, permissions}]

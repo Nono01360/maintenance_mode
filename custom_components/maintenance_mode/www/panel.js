@@ -145,6 +145,11 @@ const T = {
     err_blackout_period: "Cette période est interdite pour une maintenance ({name}).",
     err_no_end_to_extend: "Cette maintenance n'a pas d'heure de fin : rien à prolonger.", err_extend_range: "La prolongation doit durer entre 1 minute et 7 jours.", err_extend_max_duration: "Cette prolongation dépasse la durée maximale d'une maintenance ({max} min).",
     err_severity_invalid: "Niveau de gravité invalide.",
+    s_notify_entities: "Entités de notification (modernes) :", no_notify_entity: "Aucune entité notify trouvée.",
+    s_texts: "Textes des notifications",
+    texts_hint: "Laisse vide pour garder le texte par défaut. Variables : {reason} motif, {start} début, {end} fin, {minutes} minutes avant le début (préavis) ou la fin (rappel), {pages} pages. Un nom inconnu reste tel quel.",
+    texts_title_ph: "Titre (vide = par défaut)", texts_msg_ph: "Message (vide = par défaut)", texts_preview: "Aperçu",
+    notify_me_end: "Me prévenir à la fin (même si ce type de notification est désactivé)",
     sev_label: "Gravité", sev_blocking: "Bloquante (page de maintenance)", sev_warning: "Avertissement (bandeau, rien n'est bloqué)", sev_info: "Information (bandeau, rien n'est bloqué)",
     sev_hint: "Seule « bloquante » affiche la page de maintenance aux utilisateurs concernés ; les deux autres affichent seulement un bandeau à tout le monde.",
     err_hook_loop: "Cette action est refusée depuis un hook (risque de boucle).", err_hook_aborted: "Démarrage annulé : le hook « {name} » a échoué.",
@@ -270,6 +275,11 @@ const T = {
     err_blackout_period: "This period is forbidden for maintenance ({name}).",
     err_no_end_to_extend: "This maintenance has no end time: nothing to extend.", err_extend_range: "The extension must last between 1 minute and 7 days.", err_extend_max_duration: "This extension exceeds the maximum duration of a maintenance ({max} min).",
     err_severity_invalid: "Invalid severity level.",
+    s_notify_entities: "Notification entities (modern):", no_notify_entity: "No notify entity found.",
+    s_texts: "Notification texts",
+    texts_hint: "Leave empty to keep the default text. Variables: {reason}, {start}, {end}, {minutes} minutes before the start (notice) or the end (reminder), {pages}. An unknown name is left as is.",
+    texts_title_ph: "Title (empty = default)", texts_msg_ph: "Message (empty = default)", texts_preview: "Preview",
+    notify_me_end: "Notify me at the end (even if that notification type is disabled)",
     sev_label: "Severity", sev_blocking: "Blocking (maintenance page)", sev_warning: "Warning (banner, nothing is blocked)", sev_info: "Information (banner, nothing is blocked)",
     sev_hint: "Only \"blocking\" shows the maintenance page to affected users; the other two only show a banner to everyone.",
     err_hook_loop: "This action is refused from a hook (loop risk).", err_hook_aborted: "Start cancelled: the hook \"{name}\" failed.",
@@ -331,7 +341,8 @@ const SETTINGS_BLOCKS = {
   hooks: ["hooks"],
   select: ["selected_labels", "selected_areas"],
   users: ["allowed_users"],
-  notify: ["notify_services", "notify_kinds", "end_soon_minutes"],
+  notify: ["notify_services", "notify_entities", "notify_kinds", "end_soon_minutes"],
+  texts: ["notify_texts"],
   banner: ["banner_mode", "banner_scroll"],
   compat: ["compat_mode"],
 };
@@ -533,6 +544,8 @@ class MaintenanceModePanel extends HTMLElement {
       end_soon_minutes: c.end_soon_minutes,
       message: c.message,
       notify_services: [...c.notify_services],
+      notify_entities: [...(c.notify_entities || [])],
+      notify_texts: Object.fromEntries(NOTIFY_KINDS.map((k) => [k, { title: c.notify_texts?.[k]?.title || "", message: c.notify_texts?.[k]?.message || "" }])),
       notify_kinds: [...c.notify_kinds],
     };
   }
@@ -547,6 +560,8 @@ class MaintenanceModePanel extends HTMLElement {
       end_soon_minutes: Number(d.end_soon_minutes) || 10,
       message: d.message,
       notify_services: d.notify_services,
+      notify_entities: d.notify_entities,
+      notify_texts: Object.fromEntries(NOTIFY_KINDS.map((k) => [k, { title: d.notify_texts[k].title.trim(), message: d.notify_texts[k].message.trim() }])),
       notify_kinds: d.notify_kinds,
       banner_mode: d.banner_mode,
       banner_scroll: d.banner_scroll,
@@ -681,6 +696,27 @@ class MaintenanceModePanel extends HTMLElement {
       .filter((s) => s.entity_id.startsWith("automation."))
       .map((s) => ({ id: s.entity_id, name: s.attributes.friendly_name || s.entity_id }))
       .sort((a, b) => a.name.localeCompare(b.name, this._lang()));
+  }
+
+  _notifyEntities() {
+    return Object.keys(this._hass?.states || {}).filter((e) => /^notify\./.test(e)).sort();
+  }
+
+  // Carte « Textes des notifications » : un titre et un message par type, variables, aperçu rendu par le serveur
+  _textsCardHtml(dr) {
+    return `<ha-card class="card" data-role="texts"><div class="col">
+      <div><h2>${this._t("s_texts")}</h2><div class="muted">${this._t("texts_hint")}</div></div>
+      ${NOTIFY_KINDS.map((k) => {
+        const pv = this._ntPreview?.[k];
+        return `<div class="item" style="flex-direction:column;gap:8px">
+          <h3>${this._t("k_" + k)}</h3>
+          <input type="text" maxlength="100" placeholder="${esc(this._t("texts_title_ph"))}" data-field="nt.title" data-kind="${k}" value="${esc(dr.notify_texts[k].title)}">
+          <textarea maxlength="500" placeholder="${esc(this._t("texts_msg_ph"))}" data-field="nt.message" data-kind="${k}">${esc(dr.notify_texts[k].message)}</textarea>
+          <div class="row"><button class="btn sm" data-action="nt-preview" data-kind="${k}">${this._t("texts_preview")}</button>
+            ${pv ? `<div class="grow" data-role="nt-preview" data-kind="${k}"><b>${esc(pv.title)}</b> — ${esc(pv.message)}</div>` : ""}</div>
+        </div>`;
+      }).join("")}
+      ${this._blockActions("texts")}</div></ha-card>`;
   }
 
   _notifyServices() {
@@ -997,6 +1033,8 @@ class MaintenanceModePanel extends HTMLElement {
         <select data-action="form-severity">${["blocking", "warning", "info"].map((v) =>
           `<option value="${v}" ${(f.severity || "blocking") === v ? "selected" : ""}>${this._t("sev_" + v)}</option>`).join("")}</select>
         <span class="muted">${this._t("sev_hint")}</span></label>
+      ${f.mode !== "current" ? `<label class="check"><input type="checkbox" data-action="form-notify-end" ${f.notify_end ? "checked" : ""}>
+        <span>${this._t("notify_me_end")}</span></label>` : ""}
       ${showPause ? `<label class="check"><input type="checkbox" data-action="form-pause" ${f.pause ? "checked" : ""}>
         <span>${this._t("pause_autos")}</span></label>` : ""}
       ${f.mode !== "current" && this._hass?.user?.is_owner ? `<label class="check"><input type="checkbox" data-action="form-override" ${f.override ? "checked" : ""}><span>${this._t("bo_override")}</span></label>` : ""}
@@ -1087,6 +1125,8 @@ class MaintenanceModePanel extends HTMLElement {
         <div><button class="btn sm" data-action="add-blackout">${this._t("bo_add")}</button></div>
       ${this._blockActions("blackout")}</div></ha-card>
 
+      ${this._textsCardHtml(dr)}
+
       ${dr.hooks && this._data.config.hooks ? this._hooksCardHtml(dr) : ""}
 
       <ha-card class="card"><div class="col">
@@ -1126,6 +1166,12 @@ class MaintenanceModePanel extends HTMLElement {
             <input type="checkbox" data-action="toggle-notify" data-svc="${esc(n)}" ${dr.notify_services.includes(n) ? "checked" : ""}>
             <span class="grow">notify.${esc(n)}</span></label>`).join("")
             : `<div class="empty">${this._t("no_notify")}</div>`}
+        </div>
+        <div class="muted">${this._t("s_notify_entities")}</div>
+        <div class="list" data-role="notify-entities">
+          ${this._notifyEntities().length ? this._notifyEntities().map((e) => `<label class="check">
+            <input type="checkbox" data-action="toggle-notify-entity" data-entity="${esc(e)}" ${dr.notify_entities.includes(e) ? "checked" : ""}>
+            <span class="grow">${esc(e)}</span></label>`).join("") : `<div class="empty">${this._t("no_notify_entity")}</div>`}
         </div>
         <div class="radio">
           ${NOTIFY_KINDS.map((k) => `<label><input type="checkbox" data-action="toggle-kind" data-kind="${k}" ${dr.notify_kinds.includes(k) ? "checked" : ""}> ${this._t("k_" + k)}</label>`).join("")}
@@ -1309,6 +1355,8 @@ class MaintenanceModePanel extends HTMLElement {
     else if (field === "hk.name") { this._draft.hooks[Number(t.dataset.idx)].name = t.value; this._markDirty(); }
     else if (field === "hk.entity") { this._draft.hooks[Number(t.dataset.idx)].entity_id = t.value; this._markDirty(); }
     else if (field === "hk.timeout") { this._draft.hooks[Number(t.dataset.idx)].timeout = t.value; this._markDirty(); }
+    else if (field === "nt.title") { this._draft.notify_texts[t.dataset.kind].title = t.value; this._markDirty(); }
+    else if (field === "nt.message") { this._draft.notify_texts[t.dataset.kind].message = t.value; this._markDirty(); }
     else if (field === "bo.name") { this._draft.blackouts[Number(t.dataset.idx)].name = t.value; this._markDirty(); }
     else if (field === "bo.start") { this._draft.blackouts[Number(t.dataset.idx)].start = t.value; this._markDirty(); }
     else if (field === "bo.end") { this._draft.blackouts[Number(t.dataset.idx)].end = t.value; this._markDirty(); }
@@ -1370,6 +1418,7 @@ class MaintenanceModePanel extends HTMLElement {
       pause: w ? w.pause_automations !== false : true,
       repeat: w?.repeat || "none",
       severity: w?.severity || "blocking",
+      notify_end: !!(w && !dup && w.notify_end),
       max: w && w.max_minutes != null ? String(w.max_minutes) : "",
       override: false, needsConfirm: 0, confirm: false,
     };
@@ -1496,6 +1545,8 @@ async _act(action, target) {
       this._render(true);
     } else if (action === "form-repeat") {
       this._form.repeat = target.value;
+    } else if (action === "form-notify-end") {
+      this._form.notify_end = target.checked;
     } else if (action === "form-severity") {
       this._form.severity = target.value;
     } else if (action === "form-pause") {
@@ -1562,6 +1613,16 @@ async _act(action, target) {
       clearTimeout(this._undoTimer);
       if (u) await this._call("undo_delete", { token: u.token });
       else this._render(true);
+    } else if (action === "toggle-notify-entity") {
+      this._toggle(this._draft.notify_entities, target.dataset.entity);
+      this._markDirty();
+    } else if (action === "nt-preview") {
+      const k = target.dataset.kind; const tx = this._draft.notify_texts[k];
+      try {
+        const res = await this._hass.callWS({ type: "maintenance_mode/preview_text", kind: k, title: tx.title, message: tx.message });
+        (this._ntPreview = this._ntPreview || {})[k] = res;
+      } catch (err) { this._error = err?.message || String(err); }
+      this._render(true);
     } else if (action === "add-hook") {
       this._draft.hooks.push({ id: null, name: "", when: "after_start", entity_id: "", timeout: 30, on_failure: "continue" });
       this._markDirty(); this._render(true);
@@ -1667,14 +1728,14 @@ async _act(action, target) {
         this._render(true);
         return;
       }
-      const payload = { ...base, start: iso(f.start), end, pause_automations: f.pause, severity: f.severity || "blocking", repeat: f.repeat, max_minutes: f.max === "" ? null : Number(f.max), ...ovr };
+      const payload = { ...base, start: iso(f.start), end, pause_automations: f.pause, severity: f.severity || "blocking", notify_end: !!f.notify_end, repeat: f.repeat, max_minutes: f.max === "" ? null : Number(f.max), ...ovr };
       // CORRECTION : add_window et update_window
       ok = f.mode === "add"
         ? await this._call("add_window", payload)
         : await this._call("update_window", { window_id: f.id, ...payload });
     } else if (f.mode === "now") {
       // CORRECTION : endpoint "start" au lieu de "start_now"
-      ok = await this._call("start", { ...base, end, pause_automations: f.pause, severity: f.severity || "blocking", max_minutes: f.max === "" ? null : Number(f.max), ...ovr });
+      ok = await this._call("start", { ...base, end, pause_automations: f.pause, severity: f.severity || "blocking", notify_end: !!f.notify_end, max_minutes: f.max === "" ? null : Number(f.max), ...ovr });
     } else {
       ok = await this._call("update_current", { ...base, end, severity: f.severity || "blocking" });
     }
