@@ -19,6 +19,7 @@ Vue d'ensemble de l'intégration **Mode maintenance** (0.7). Chaque module Pytho
 | `report.py` | bilan de fin : durée réelle, entités devenues indisponibles, erreurs du journal (collecteur borné) |
 | `logbook.py` | description des évènements démarrée / terminée pour le Journal de Home Assistant |
 | `binary_sensor.py` | « Problème » (écarts de réconciliation, hook en échec, stockage illisible) ; les capteurs de santé sont dans `sensor.py` |
+| `device_trigger.py` | déclencheurs d'appareil « démarrée » / « terminée » (évènements du bus) |
 | `transaction.py` | bascule transactionnelle : marqueur `pending` écrit avant d'agir, reprise d'une bascule interrompue au démarrage |
 | `reconcile.py` | réconciliation : écarts détectés (automatisation introuvable, suspendue disparue, remise en pause en échec), alertes réparables |
 | `repairs.py` | flux « Réparer » des alertes (Paramètres → Réparations) |

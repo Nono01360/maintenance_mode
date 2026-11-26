@@ -1,0 +1,47 @@
+blueprint:
+  name: Maintenance — démarrer depuis un agenda
+  description: >-
+    Un évènement de l'agenda démarre la maintenance à son début et la termine à sa fin ; son titre devient le motif.
+    Ne convient qu'aux évènements avec heures (un évènement « toute la journée » n'a pas d'heure de fin exploitable).
+  domain: automation
+  homeassistant:
+    min_version: 2024.10.0
+  source_url: https://github.com/Nono01360/maintenance_mode/blob/main/blueprints/automation/maintenance_mode/maintenance_from_calendar.yaml
+  input:
+    calendar:
+      name: Agenda
+      selector:
+        entity:
+          domain: calendar
+    offset:
+      name: Décalage par rapport au début de l'évènement
+      description: Par exemple -0:15:00 pour démarrer 15 minutes avant.
+      selector:
+        text: {}
+      default: "0:00:00"
+    pause_automations:
+      name: Suspendre les automatisations
+      selector:
+        boolean: {}
+      default: true
+    severity:
+      name: Gravité
+      selector:
+        select:
+          options:
+            - blocking
+            - warning
+            - info
+      default: blocking
+triggers:
+  - trigger: calendar
+    event: start
+    entity_id: !input calendar
+    offset: !input offset
+actions:
+  - action: maintenance_mode.start
+    data:
+      end: "{{ trigger.calendar_event.end }}"
+      reason: "{{ trigger.calendar_event.summary }}"
+      pause_automations: !input pause_automations
+      severity: !input severity

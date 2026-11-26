@@ -1,0 +1,46 @@
+blueprint:
+  name: Maintenance — exécuter des actions au début et à la fin
+  description: >-
+    Exécute tes actions quand une maintenance démarre et quand elle se termine (annonce vocale, notification, script…).
+    Dans les actions, les variables `reason` (motif) et `cause` (fin : `manual`, `auto`, `replaced`, `max_duration`) sont disponibles.
+  domain: automation
+  homeassistant:
+    min_version: 2024.10.0
+  source_url: https://github.com/Nono01360/maintenance_mode/blob/main/blueprints/automation/maintenance_mode/run_actions_on_maintenance.yaml
+  input:
+    on_start:
+      name: Actions au début de la maintenance
+      selector:
+        action: {}
+      default: []
+    on_end:
+      name: Actions à la fin de la maintenance
+      selector:
+        action: {}
+      default: []
+    ignore_replaced:
+      name: Ignorer la fin d'une maintenance remplacée par une autre
+      description: >-
+        Quand une maintenance en remplace une autre, aucune fin n'est vraiment vécue ; on évite d'annoncer « terminé ».
+      selector:
+        boolean: {}
+      default: true
+mode: queued
+max_exceeded: silent
+variables:
+  reason: "{{ trigger.event.data.reason | default('') }}"
+  cause: "{{ trigger.event.data.ended_by | default('') }}"
+  ignore_replaced: !input ignore_replaced
+triggers:
+  - trigger: event
+    event_type: maintenance_mode_started
+    id: started
+  - trigger: event
+    event_type: maintenance_mode_ended
+    id: ended
+actions:
+  - choose:
+      - conditions: "{{ trigger.id == 'started' }}"
+        sequence: !input on_start
+      - conditions: "{{ trigger.id == 'ended' and not (ignore_replaced and cause == 'replaced') }}"
+        sequence: !input on_end

@@ -219,6 +219,24 @@ maintenance réelle.
 | `maintenance_mode.cancel_schedule` | supprime une maintenance planifiée (`window_id`) |
 | `maintenance_mode.clear_history` | efface l'historique ; `older_than` (durée) limite aux entrées plus anciennes |
 
+## Déclencheurs d'appareil et blueprints
+
+- **Déclencheurs d'appareil** : dans l'éditeur d'automatisations, choisis l'appareil « Mode maintenance » puis le déclencheur
+  *Maintenance démarrée* ou *Maintenance terminée*. Ils s'appuient sur les évènements du bus : `trigger.event.data.reason`,
+  `.pages`, `.ended_by`… sont disponibles.
+- **Blueprints** (dossier `blueprints/automation/maintenance_mode/`) :
+
+| Blueprint | Rôle |
+|---|---|
+| `run_actions_on_maintenance.yaml` | tes actions au début et à la fin (variables `reason`, `cause`) ; option pour ignorer la fin d'une maintenance remplacée |
+| `schedule_on_update.yaml` | planifie une maintenance le lendemain à l'heure choisie dès qu'une mise à jour (`update.…`) apparaît |
+| `maintenance_from_calendar.yaml` | un évènement de l'agenda démarre et termine la maintenance (titre = motif ; évènements avec heures seulement) |
+
+  HACS n'installe pas les blueprints d'une intégration : importe-les depuis *Paramètres → Automatisations et scènes →
+  Blueprints → Importer un blueprint* avec l'adresse GitHub du fichier (champ `source_url` du blueprint), ou copie-les dans
+  `config/blueprints/automation/maintenance_mode/`. Un test charge chaque blueprint et fait tourner les deux premiers dans un
+  Home Assistant de test ; le troisième est seulement validé (l'évènement de calendrier n'est pas simulé).
+
 ## Évènements
 
 `maintenance_mode_started` et `maintenance_mode_ended` sont émis sur le bus (données : `id`, `start`, `end`, `reason`,

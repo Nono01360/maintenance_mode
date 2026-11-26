@@ -1,0 +1,45 @@
+blueprint:
+  name: Maintenance — planifier quand une mise à jour est disponible
+  description: >-
+    Dès qu'une mise à jour apparaît (entité `update.…`), planifie une maintenance le lendemain à l'heure choisie.
+    Le service refuse un chevauchement : si une maintenance est déjà prévue à ce moment, rien n'est ajouté.
+  domain: automation
+  homeassistant:
+    min_version: 2024.10.0
+  source_url: https://github.com/Nono01360/maintenance_mode/blob/main/blueprints/automation/maintenance_mode/schedule_on_update.yaml
+  input:
+    update_entity:
+      name: Entité de mise à jour
+      selector:
+        entity:
+          domain: update
+    start_time:
+      name: Heure de début (le lendemain)
+      selector:
+        time: {}
+      default: "03:00:00"
+    duration:
+      name: Durée
+      selector:
+        duration: {}
+      default:
+        hours: 1
+        minutes: 0
+        seconds: 0
+    reason:
+      name: Motif
+      selector:
+        text: {}
+      default: Mise à jour
+variables:
+  start_time: !input start_time
+triggers:
+  - trigger: state
+    entity_id: !input update_entity
+    to: "on"
+actions:
+  - action: maintenance_mode.schedule
+    data:
+      start: "{{ (today_at(start_time) + timedelta(days=1)).isoformat() }}"
+      duration: !input duration
+      reason: !input reason

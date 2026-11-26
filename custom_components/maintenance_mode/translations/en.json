@@ -226,5 +226,11 @@
         "name": "Problem"
       }
     }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "started": "Maintenance started",
+      "ended": "Maintenance ended"
+    }
   }
 }
