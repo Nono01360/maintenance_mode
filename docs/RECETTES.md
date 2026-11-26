@@ -1,6 +1,6 @@
 # Recettes
 
-Quatre usages courants, à copier dans `configuration.yaml` (ou dans l'éditeur YAML des automatisations et des scripts).
+Cinq usages courants, à copier dans `configuration.yaml` (ou dans l'éditeur YAML des automatisations et des scripts).
 
 > **Ce qui est vérifié et ce qui ne l'est pas.** Un test automatique relit chaque bloc YAML de ce fichier : la syntaxe,
 > les services `maintenance_mode.*` (ils existent et les champs utilisés sont déclarés dans `services.yaml`) et les
@@ -127,3 +127,40 @@ automation:
 Pour être prévenu avant le début, utilise une seconde automatisation avec le même déclencheur et
 `offset: "-0:15:00"` (annonce, notification…). Le réglage *Préavis* de l'intégration, lui, ne concerne que les
 maintenances **planifiées** dans l'intégration, pas celles lancées par cette automatisation.
+
+## 5. Supervision externe (Uptime Kuma, MQTT)
+
+Deux entités suffisent à un outil externe : l'interrupteur `switch.mode_maintenance` (allumé pendant une maintenance)
+et le `binary_sensor` *Problème* (allumé si un écart de réconciliation est ouvert, si un hook a échoué pendant la
+maintenance ou si le stockage était illisible ; l'attribut `problems` dit lesquels).
+
+> **Attention à l'identifiant du `binary_sensor`.** Il vient du nom traduit de l'entité, fixé à la création dans la langue
+> de Home Assistant : `binary_sensor.mode_maintenance_probleme` en français, `binary_sensor.mode_maintenance_problem` en
+> anglais. Vérifie le tien dans *Paramètres → Appareils et services → Mode maintenance*.
+
+**MQTT** : `mqtt_statestream` publie les changements d'état de ces entités (le courtier MQTT doit déjà être configuré).
+
+```yaml
+mqtt_statestream:
+  base_topic: homeassistant
+  publish_attributes: true
+  include:
+    entities:
+      - switch.mode_maintenance
+      - binary_sensor.mode_maintenance_probleme
+```
+
+Les sujets deviennent `homeassistant/switch/mode_maintenance/state` et
+`homeassistant/binary_sensor/mode_maintenance_probleme/state` (valeurs `on` / `off`).
+
+**Uptime Kuma** (surveillance par l'API REST de Home Assistant, sans nouveau point d'accès) : crée un jeton d'accès longue durée
+(*Profil → Sécurité*) puis un moniteur de type **HTTP(s) - Json Query** :
+
+- URL : `http://homeassistant.local:8123/api/states/binary_sensor.mode_maintenance_probleme`
+- En-têtes : `{"Authorization": "Bearer TON_JETON"}`
+- Requête JSON : `state` ; valeur attendue : `off` (le moniteur devient rouge quand l'intégration signale un problème).
+
+Un second moniteur sur `switch.mode_maintenance` (valeur attendue `off`) montre les périodes de maintenance.
+
+> Ces deux recettes n'ont **pas** été essayées sur un vrai Home Assistant, un vrai courtier MQTT ni un vrai Uptime Kuma. Le test
+> automatique vérifie seulement la syntaxe du YAML et que les identifiants d'entités correspondent aux noms de l'intégration.
