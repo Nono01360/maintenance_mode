@@ -17,6 +17,7 @@ from homeassistant.helpers.storage import Store
 from . import errors, services, websocket_api
 from .const import (
     DOMAIN,
+    CARD_JS,
     OVERLAY_JS,
     PANEL_ELEMENT,
     PANEL_JS,
@@ -43,6 +44,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         [StaticPathConfig(STATIC_BASE, str(www), False)]
     )
     add_extra_js_url(hass, f"{OVERLAY_JS}?v={VERSION}")
+    add_extra_js_url(hass, f"{CARD_JS}?v={VERSION}")      # carte de tableau de bord
     websocket_api.async_register(hass)
     services.async_register(hass)
     return True

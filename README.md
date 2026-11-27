@@ -191,6 +191,33 @@ automatique relit chaque bloc YAML (syntaxe, services et champs de l'intégratio
 **pas** été exécutées sur un vrai Home Assistant : adapte les identifiants d'exemple et essaie-les d'abord hors
 maintenance réelle.
 
+## Carte de tableau de bord
+
+La carte `custom:maintenance-mode-card` est chargée automatiquement avec l'intégration (même fichier statique que le panneau).
+Ajoute-la dans l'éditeur de tableau de bord (*Ajouter une carte → Mode maintenance*) ou en YAML :
+
+```yaml
+type: custom:maintenance-mode-card
+variant: normal          # normal | wall
+title: Mode maintenance  # facultatif
+show_next: true          # prochaine maintenance planifiée
+show_buttons: true       # défaut : vrai en « normal », faux en « wall »
+extend_minutes: 30       # bouton « Prolonger »
+start_minutes: 60        # bouton « Démarrer » : toujours avec une fin (maintenant + cette durée)
+start_reason: ""         # motif du bouton « Démarrer »
+pause_automations: true  # option du bouton « Démarrer »
+```
+
+- Elle affiche l'état (motif, fin prévue, automatisations suspendues, progression d'une suspension par lots, gravité) et la
+  prochaine maintenance, mis à jour en direct.
+- **Variante « mur »** : texte très grand et lisible de loin, sans boutons par défaut (tablette murale) ; `show_buttons: true` les ajoute.
+- **Boutons selon les droits** : *Démarrer*, *Prolonger* et *Terminer* n'apparaissent que si le serveur donne l'autorisation
+  `control` à l'utilisateur ; *Démarrer* et *Terminer* demandent un second clic de confirmation. **Le serveur vérifie chaque
+  appel** (commandes `start`, `stop`, `extend`) : un utilisateur sans l'autorisation ne voit pas les boutons ET se fait refuser
+  s'il appelle la commande à la main. La carte ne contourne pas la confirmation renforcée des actions larges (8.6) : dans ce
+  cas, démarre depuis le panneau.
+- La carte n'est pas testée dans un vrai navigateur ni dans l'éditeur de tableau de bord (jsdom seulement).
+
 ## Entités
 
 - `switch.mode_maintenance` : démarre / arrête une maintenance immédiate.

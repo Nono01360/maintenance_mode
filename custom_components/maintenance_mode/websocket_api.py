@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from datetime import timedelta
+
 import voluptuous as vol
 
 from homeassistant.components import websocket_api
@@ -103,6 +105,16 @@ async def ws_start(hass, connection, msg, manager) -> dict[str, Any]:
         severity=msg["severity"],
         notify_end=msg["notify_end"],
     )
+    return manager.state_for(connection.user)
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "maintenance_mode/extend", vol.Required("minutes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=10080))}
+)
+@_command("control")
+async def ws_extend(hass, connection, msg, manager) -> dict[str, Any]:
+    """Prolonger la maintenance en cours (utilisé par la carte de tableau de bord) ; mêmes règles que le service."""
+    await manager.async_extend(timedelta(minutes=msg["minutes"]))
     return manager.state_for(connection.user)
 
 
@@ -257,6 +269,7 @@ COMMANDS = (
     ws_preview,
     ws_start,
     ws_stop,
+    ws_extend,
     ws_update_current,
     ws_add_window,
     ws_update_window,

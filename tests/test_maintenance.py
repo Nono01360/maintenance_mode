@@ -227,7 +227,7 @@ async def test_panel_registered_and_static(hass, hass_client):
     await _setup(hass)
     assert "maintenance" in hass.data["frontend_panels"]
     client = await hass_client()
-    for path in ("overlay.js", "panel.js"):
+    for path in ("overlay.js", "panel.js", "card.js"):
         resp = await client.get(f"/maintenance_mode_static/{path}")
         assert resp.status == 200
 
