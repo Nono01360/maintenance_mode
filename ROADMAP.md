@@ -1,6 +1,6 @@
 # Mode maintenance — feuille de route vers la 1.0
 
-> Mise à jour à la 0.9.9 : voir « État d'avancement » (section 3). Les sections 0 (point de départ, 0.6.1) et 4 (détail) sont
+> Mise à jour à la 0.10.8 : voir « État d'avancement » (section 3). Les sections 0 (point de départ, 0.6.1) et 4 (détail) sont
 > conservées telles qu'écrites à l'origine.
 
 > Objectif : une **1.0 très qualitative**. La qualité n'est pas une phase finale : chaque version
@@ -85,7 +85,7 @@ après redémarrage, initiateur non public, alertes de réparation, diagnostics,
 | **1.0-rc** | Stabilisation | corrections uniquement, période d'essai |
 | **1.0** | Version de référence | tous les critères de la section 1 |
 
-### État d'avancement (à la 0.9.9)
+### État d'avancement (à la 0.10.8)
 
 Statuts : **fait** = livré, testé automatiquement, documenté ; **écrit, jamais exécuté** = code et workflow présents mais
 jamais lancés ; **non fait**. Aucun essai réel sur le vrai Home Assistant n'a été fait par l'assistant : seuls les essais
@@ -117,9 +117,20 @@ rapportés par l'utilisateur comptent (0.8 : « tout est bon »).
 | 0.9 | 9.8 tests de temps | **fait** (0.9.8 ; a révélé et corrigé une durée nulle dans l'heure inexistante du passage à l'heure d'été) |
 | 0.9 | 9.9 recettes documentées | **fait avec réserve** (0.9.9 : `docs/RECETTES.md`, lues par un test ; **non essayées à la main** sur un vrai HA, contrairement au critère « testées à la main ») |
 
+| 0.10 | 10.1 carte de tableau de bord (état, prochaine maintenance, boutons selon les droits, variante « mur ») | **fait avec réserve** (0.10.6 ; commande `extend` ajoutée, droits vérifiés côté serveur ; testée avec jsdom seulement : ni vrai navigateur, ni éditeur de tableau de bord, ni tablette) |
+| 0.10 | 10.2 `binary_sensor` et recette de supervision externe | **fait avec réserve** (`binary_sensor` en 0.9.7 ; recette Uptime Kuma / `mqtt_statestream` en 0.10.5, **non essayée** sur de vrais services) |
+| 0.10 | 10.3 actions dans les notifications (prolonger, terminer) | **fait avec réserve** (0.10.7 ; jeton à usage unique et expirant, identité du contexte, droit `control`, trace dans l'historique ; une faille de course trouvée à la relecture a été corrigée ; **non essayé sur iOS ni Android** : l'audit de sécurité dédié reste à faire par une personne extérieure) |
+| 0.10 | 10.4 entités `notify` modernes, textes personnalisables avec variables, « préviens-moi à la fin » | **fait** (0.10.3 ; un seul jeu de textes quelle que soit la langue, pas un jeu par langue) |
+| 0.10 | 10.5 niveaux de gravité | **fait** (0.10.2 ; information et avertissement ne bloquent personne, bandeau bleu ou orange) |
+| 0.10 | 10.6 service `extend`, déclencheurs d'appareil, blueprints | **fait** (0.10.1 service, 0.10.4 déclencheurs et blueprints ; le blueprint « agenda » est seulement validé, pas exécuté) |
+
+
 **Sortie de la 0.9 (critère de la section 4)** : « un vrai redémarrage de Home Assistant pendant une maintenance, essayé
 sur ton installation, avec et sans arrêt propre » n'a **pas** encore été fait : à réaliser avant de considérer la 0.9
 comme terminée.
+
+**Sortie de la 0.10 (critère de la section 4)** : « essai de la carte sur la tablette, des actions sur le téléphone ; audit de
+sécurité dédié aux actions de notification » n'a **pas** encore été fait : à réaliser avant de considérer la 0.10 comme terminée.
 
 **Dépendances principales** : 0.7 avant tout le reste (découpage + migration + banc de test) ; 0.8 « aperçu » avant
 « étiquettes » ; 0.9 « bascule transactionnelle » avant « hooks » ; 0.10 « carte » et « actions de notification »
