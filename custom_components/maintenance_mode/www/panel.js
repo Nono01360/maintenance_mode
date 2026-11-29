@@ -161,6 +161,11 @@ const T = {
     h_hooks: "Hooks : {ok} réussi(s), {ko} en échec ou ignoré(s)",
     rep_duration: "Durée réelle : {d}", rep_unavail: "{n} entité(s) devenue(s) indisponible(s)", rep_errors: "{n} erreur(s) dans le journal",
     rep_more: "(liste limitée aux premières)", rep_none: "rien à signaler",
+    rep_actions: "{n} action(s) depuis une notification", act_extend: "prolonger", act_stop: "terminer",
+    actres_ok: "réussi", actres_denied: "refusé (droit insuffisant)", actres_no_user: "refusé (utilisateur inconnu)", actres_stale: "refusé (autre maintenance)", actres_error: "échec",
+    s_notify_actions: "Actions dans les notifications (boutons « Prolonger » et « Terminer » sur les téléphones)",
+    notify_actions_hint: "Désactivé par défaut. Chaque bouton porte un jeton à usage unique valable 15 minutes ; l'autorisation « control » de l'utilisateur de l'appareil est vérifiée et chaque tentative est notée dans l'historique. Seuls les services notify.mobile_app_… reçoivent les boutons. Réservé aux administrateurs Home Assistant.",
+    notify_action_min: "Durée du bouton « Prolonger » (minutes)",
     err_confirmation_required: "Cette action suspendra {count} automatisations : confirmation requise.",
     err_undo_expired: "Le délai d'annulation est dépassé (ou l'élément ne peut plus être restauré).",
     err_template_not_found: "Modèle introuvable.",
@@ -291,6 +296,11 @@ const T = {
     h_hooks: "Hooks: {ok} succeeded, {ko} failed or skipped",
     rep_duration: "Actual duration: {d}", rep_unavail: "{n} entit(y/ies) became unavailable", rep_errors: "{n} error(s) in the log",
     rep_more: "(list limited to the first ones)", rep_none: "nothing to report",
+    rep_actions: "{n} action(s) from a notification", act_extend: "extend", act_stop: "end",
+    actres_ok: "done", actres_denied: "refused (insufficient right)", actres_no_user: "refused (unknown user)", actres_stale: "refused (other maintenance)", actres_error: "failed",
+    s_notify_actions: "Actions in notifications (\"Extend\" and \"End now\" buttons on phones)",
+    notify_actions_hint: "Off by default. Each button carries a single-use token valid for 15 minutes; the device user's \"control\" permission is checked and every attempt is recorded in the history. Only notify.mobile_app_… services get the buttons. Home Assistant administrators only.",
+    notify_action_min: "\"Extend\" button duration (minutes)",
     err_confirmation_required: "This action will pause {count} automations: confirmation required.",
     err_undo_expired: "The undo period has passed (or the item can no longer be restored).",
     err_template_not_found: "Template not found.",
@@ -341,7 +351,7 @@ const SETTINGS_BLOCKS = {
   hooks: ["hooks"],
   select: ["selected_labels", "selected_areas"],
   users: ["allowed_users"],
-  notify: ["notify_services", "notify_entities", "notify_kinds", "end_soon_minutes"],
+  notify: ["notify_services", "notify_entities", "notify_kinds", "end_soon_minutes", "notify_actions", "notify_action_minutes"],
   texts: ["notify_texts"],
   banner: ["banner_mode", "banner_scroll"],
   compat: ["compat_mode"],
@@ -545,6 +555,8 @@ class MaintenanceModePanel extends HTMLElement {
       message: c.message,
       notify_services: [...c.notify_services],
       notify_entities: [...(c.notify_entities || [])],
+      notify_actions: c.notify_actions,
+      notify_action_minutes: c.notify_action_minutes ?? 30,
       notify_texts: Object.fromEntries(NOTIFY_KINDS.map((k) => [k, { title: c.notify_texts?.[k]?.title || "", message: c.notify_texts?.[k]?.message || "" }])),
       notify_kinds: [...c.notify_kinds],
     };
@@ -561,6 +573,7 @@ class MaintenanceModePanel extends HTMLElement {
       message: d.message,
       notify_services: d.notify_services,
       notify_entities: d.notify_entities,
+      ...(d.notify_actions !== undefined ? { notify_actions: !!d.notify_actions, notify_action_minutes: Number(d.notify_action_minutes) || 30 } : {}),   // le serveur ne les envoie qu'aux administrateurs
       notify_texts: Object.fromEntries(NOTIFY_KINDS.map((k) => [k, { title: d.notify_texts[k].title.trim(), message: d.notify_texts[k].message.trim() }])),
       notify_kinds: d.notify_kinds,
       banner_mode: d.banner_mode,
@@ -917,13 +930,15 @@ class MaintenanceModePanel extends HTMLElement {
 
   // Bilan de fin : durée réelle, entités devenues indisponibles, erreurs du journal (listes déjà limitées par le serveur)
   _reportHtml(r) {
-    const un = r.unavailable_total || 0, er = r.errors_total || 0;
+    const un = r.unavailable_total || 0, er = r.errors_total || 0, acts = r.actions || [];
     const parts = [this._t("rep_duration", { d: this._durText(r.duration) })];
     if (un) parts.push(this._t("rep_unavail", { n: un }));
     if (er) parts.push(this._t("rep_errors", { n: er }));
-    if (!un && !er) parts.push(this._t("rep_none"));
+    if (acts.length) parts.push(this._t("rep_actions", { n: acts.length }));
+    if (!un && !er && !acts.length) parts.push(this._t("rep_none"));
     const details = (un ? `<div>${(r.unavailable || []).map((e) => `<code>${esc(e)}</code>`).join(" ")}${un > (r.unavailable || []).length ? ` <span class="muted">${this._t("rep_more")}</span>` : ""}</div>` : "")
-      + (er ? `<ul>${(r.errors || []).map((e) => `<li><code>${esc(e.logger)}</code> ${esc(e.message)}${e.count > 1 ? ` ×${esc(e.count)}` : ""}</li>`).join("")}</ul>` : "");
+      + (er ? `<ul>${(r.errors || []).map((e) => `<li><code>${esc(e.logger)}</code> ${esc(e.message)}${e.count > 1 ? ` ×${esc(e.count)}` : ""}</li>`).join("")}</ul>` : "")
+      + (acts.length ? `<ul data-role="actions">${acts.map((a) => `<li>${esc(this._fmt(a.at))} · ${esc(a.user)} · ${esc(this._t("act_" + a.action))} · ${esc(this._t("actres_" + String(a.result).split(":")[0]))}</li>`).join("")}</ul>` : "");
     return `<details class="muted" style="margin-top:4px" data-role="report"><summary>${parts.join(" · ")}</summary>${details}</details>`;
   }
 
@@ -1178,6 +1193,12 @@ class MaintenanceModePanel extends HTMLElement {
         </div>
         <label class="field">${this._t("end_soon_min")}
           <input type="number" min="1" max="1440" data-field="draft.endsoon" value="${esc(dr.end_soon_minutes)}"></label>
+      ${dr.notify_actions === undefined ? "" : `<div data-role="notify-actions" class="col">
+        <label class="check"><input type="checkbox" data-action="toggle-notify-actions" ${dr.notify_actions ? "checked" : ""}>
+          <span>${this._t("s_notify_actions")}</span></label>
+        <div class="muted">${this._t("notify_actions_hint")}</div>
+        <label class="field">${this._t("notify_action_min")}
+          <input type="number" min="1" max="1440" data-field="draft.actionmin" value="${esc(dr.notify_action_minutes)}"></label></div>`}
       ${this._blockActions("notify")}</div></ha-card>
 
       <ha-card class="card"><div class="col">
@@ -1363,6 +1384,7 @@ class MaintenanceModePanel extends HTMLElement {
     else if (field === "draft.confirm") { this._draft.confirm_threshold = Number(t.value) || 0; this._markDirty(); }
     else if (field === "draft.maxdur") { this._draft.max_duration_minutes = Number(t.value) || 0; this._markDirty(); }
     else if (field === "draft.warn") { this._draft.warn_minutes = Number(t.value) || 15; this._markDirty(); }
+    else if (field === "draft.actionmin") { this._draft.notify_action_minutes = Number(t.value) || 30; this._markDirty(); }
     else if (field === "draft.endsoon") { this._draft.end_soon_minutes = Number(t.value) || 10; this._markDirty(); }
   }
 
@@ -1571,7 +1593,7 @@ async _act(action, target) {
       const keys = SETTINGS_BLOCKS[target.dataset.block];
       if (!keys) return;
       const all = this._settingsPayload();
-      const payload = Object.fromEntries(keys.map((k) => [k, all[k]]));
+      const payload = Object.fromEntries(keys.filter((k) => all[k] !== undefined).map((k) => [k, all[k]]));   // pas de clé absente (réglages réservés aux administrateurs)
       if (await this._call("update_config", payload) && this._data?.config) {
         // le brouillon du bloc reprend ce que le serveur a réellement enregistré (valeurs normalisées)
         const fresh = this._settingsFresh(this._data.config);
@@ -1613,6 +1635,9 @@ async _act(action, target) {
       clearTimeout(this._undoTimer);
       if (u) await this._call("undo_delete", { token: u.token });
       else this._render(true);
+    } else if (action === "toggle-notify-actions") {
+      this._draft.notify_actions = target.checked;
+      this._markDirty();
     } else if (action === "toggle-notify-entity") {
       this._toggle(this._draft.notify_entities, target.dataset.entity);
       this._markDirty();

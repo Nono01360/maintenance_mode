@@ -21,6 +21,7 @@ Vue d'ensemble de l'intégration **Mode maintenance** (0.7). Chaque module Pytho
 | `binary_sensor.py` | « Problème » (écarts de réconciliation, hook en échec, stockage illisible) ; les capteurs de santé sont dans `sensor.py` |
 | `device_trigger.py` | déclencheurs d'appareil « démarrée » / « terminée » (évènements du bus) |
 | `www/card.js` | carte de tableau de bord `maintenance-mode-card` (variante « mur », boutons selon les droits) |
+| `notification_actions.py` | boutons « Prolonger » / « Terminer » des notifications mobiles : jeton à usage unique et expirant, identité du contexte, droit `control`, trace |
 | `transaction.py` | bascule transactionnelle : marqueur `pending` écrit avant d'agir, reprise d'une bascule interrompue au démarrage |
 | `reconcile.py` | réconciliation : écarts détectés (automatisation introuvable, suspendue disparue, remise en pause en échec), alertes réparables |
 | `repairs.py` | flux « Réparer » des alertes (Paramètres → Réparations) |

@@ -123,6 +123,8 @@ class AccessMixin:
                 cfg[key] = list(value) if isinstance(value, list) else value
             if user.is_admin:        # les hooks exécutent des scripts : visibles et modifiables par les administrateurs HA seulement
                 cfg["hooks"] = [dict(h) for h in self.config["hooks"]]
+                cfg["notify_actions"] = self.config["notify_actions"]
+                cfg["notify_action_minutes"] = self.config["notify_action_minutes"]
         if perms & {"templates", "schedule", "control"}:
             cfg["templates"] = [dict(t) for t in self.config["templates"]]
         if "access" in perms:

@@ -55,6 +55,8 @@ _CONFIG_PERMS = {
     "notify_kinds": "settings",
     "notify_entities": "settings",
     "notify_texts": "settings",
+    "notify_actions": "settings",         # + administrateur HA (voir ws_update_config)
+    "notify_action_minutes": "settings",
     "banner_mode": "settings",
     "banner_scroll": "settings",
     "compat_mode": "settings",
@@ -93,6 +95,8 @@ _HOOK = vol.Schema({
         vol.Optional("notify_services"): bounded_list(vol.All(cv.string, vol.Length(max=100)), MAX_LIST),
         vol.Optional("notify_entities"): bounded_list(vol.All(cv.string, vol.Length(max=100)), MAX_NOTIFY_ENTITIES),
         vol.Optional("notify_texts"): {vol.In(NOTIFY_KINDS): {vol.Optional("title", default=""): vol.All(cv.string, vol.Length(max=MAX_NOTIFY_TITLE)), vol.Optional("message", default=""): vol.All(cv.string, vol.Length(max=MAX_NOTIFY_MESSAGE))}},
+        vol.Optional("notify_actions"): cv.boolean,
+        vol.Optional("notify_action_minutes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=1440)),
         vol.Optional("notify_kinds"): bounded_list(vol.In(NOTIFY_KINDS), len(NOTIFY_KINDS)),
         vol.Optional("banner_mode"): vol.In(BANNER_MODES),
         vol.Optional("banner_scroll"): cv.boolean,
@@ -116,7 +120,7 @@ async def ws_update_config(hass, connection, msg, manager) -> dict[str, Any]:
     perms = manager.perms_for(connection.user)
     if not {_CONFIG_PERMS[k] for k in changes} <= perms:
         raise Unauthorized
-    if "hooks" in changes and not connection.user.is_admin:       # exécuter des scripts : réservé aux administrateurs HA
+    if {"hooks", "notify_actions", "notify_action_minutes"} & changes.keys() and not connection.user.is_admin:       # exécuter des scripts : réservé aux administrateurs HA
         raise Unauthorized
     manager.check_config_rate()
     await manager.async_update_config(changes, actor_perms=perms)

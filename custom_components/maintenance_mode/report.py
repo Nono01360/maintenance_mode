@@ -76,6 +76,7 @@ class ReportMixin:
             "unavailable_total": len(gone),
             "errors": [dict(e) for e in self.report.get("errors", [])],
             "errors_total": self.report.get("errors_total", 0),
+            "actions": [dict(a) for a in self.report.get("actions", [])],
         }
         self._report_detach()
         self.report = {}

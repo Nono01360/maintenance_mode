@@ -115,13 +115,15 @@ class NotificationsMixin:
         if not (services or entities) or not wanted:
             return
         title, message = notification_text(self.hass, kind, window, self.config["notify_texts"].get(kind))
+        actions = self._make_actions(window, kind) if any(n.startswith("mobile_app_") for n in services) else []
         for name in services:
             if name in FORBIDDEN_NOTIFY or not self.hass.services.has_service("notify", name):
                 continue
             try:
-                await self.hass.services.async_call(
-                    "notify", name, {"title": title, "message": message}, blocking=False
-                )
+                payload = {"title": title, "message": message}
+                if actions and name.startswith("mobile_app_"):      # seulement l'application mobile (voir notification_actions.py)
+                    payload["data"] = {"actions": actions}
+                await self.hass.services.async_call("notify", name, payload, blocking=False)
             except Exception:  # noqa: BLE001
                 _LOGGER.exception("Échec de la notification via notify.%s", name)
         live = [e for e in entities if self.hass.states.get(e)]

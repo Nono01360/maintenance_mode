@@ -51,11 +51,11 @@ class PlanningMixin:
             self._timer()
             self._timer = None
 
-    async def async_extend(self, delta: timedelta) -> None:
+    async def async_extend(self, delta: timedelta, only_id: str | None = None) -> None:
         """Prolonge la maintenance en cours de `delta` (1 minute à 7 jours) ; l'état est enregistré tout de suite."""
         async with self._lock:
             cur = self.current
-            if cur is None:
+            if cur is None or only_id not in (None, cur.id):      # `only_id` : voir notification_actions.py
                 raise MaintenanceError("no_current")
             if cur.end is None:
                 raise MaintenanceError("no_end_to_extend")

@@ -128,6 +128,8 @@ def default_config() -> dict[str, Any]:
         "notify_services": [],   # noms de services notify.* (ex. mobile_app_pixel)
         "notify_kinds": list(NOTIFY_KINDS),
         "notify_entities": [],   # entités notify.* (modernes), via notify.send_message
+        "notify_actions": False,   # boutons « Prolonger » / « Terminer » dans les notifications mobiles (notification_actions.py)
+        "notify_action_minutes": 30,
         "notify_texts": {},      # textes personnalisés : {type: {title, message}}
         "end_soon_minutes": DEFAULT_END_SOON_MINUTES,
         "templates": [],
@@ -199,6 +201,7 @@ class StorageMixin:
         )
         if self.current:        # maintenance en cours (rechargement, redémarrage) : le bilan continue
             self._report_attach() if self.report else self._report_start()
+        self._actions_start()
         async_at_started(self.hass, self._async_resume)
 
     async def _async_report_integrity(self, raw: Any, problems: list[str]) -> None:

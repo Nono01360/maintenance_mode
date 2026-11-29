@@ -164,6 +164,24 @@ vue administrateur, les autres la vue utilisateur ; le propriétaire a toujours 
   - **Me prévenir à la fin** : une case du formulaire (et `notify_at_end` des services `start` / `schedule`) envoie la notification
     de fin de CETTE maintenance même si le type « à la fin » est désactivé ; il faut au moins un service ou une entité.
   Les textes et les entités sont masqués dans les diagnostics.
+- **Actions dans les notifications** (Paramètres → Notifications, **administrateurs Home Assistant seulement**, **désactivé par
+  défaut**) : les notifications « au début » et « avant la fin » envoyées aux services `notify.mobile_app_…` portent des boutons
+  *Prolonger de N min* (si la maintenance a une fin) et *Terminer*. Garde-fous :
+  - chaque bouton contient un **jeton aléatoire à usage unique**, valable **15 minutes**, lié à la maintenance pour laquelle il
+    a été créé, et jamais écrit sur le disque (un rechargement ou un redémarrage invalide tous les jetons) ;
+  - l'**identité** est celle du contexte de l'évènement `mobile_app_notification_action` (l'utilisateur de l'appareil), jamais une
+    donnée de l'évènement ; sans utilisateur connu : refusé ;
+  - l'utilisateur doit avoir l'autorisation **`control`** ; un refus pour droit insuffisant **ne consomme pas** le jeton ;
+  - un jeton d'une autre maintenance, déjà utilisé, expiré, ou une action mal formée est ignoré ;
+  - chaque tentative sur la maintenance en cours (réussie, refusée, échec) est notée dans le bilan, donc dans l'**historique**
+    (qui, quoi, résultat) ;
+  - « Prolonger » suit les mêmes règles que le service `extend` (durée maximale, chevauchements) ; les autres services de
+    notification et les entités `notify` ne reçoivent jamais de boutons.
+  **Non vérifié** : le comportement réel de l'application mobile (iOS et Android) : que le bouton renvoie bien `action` et le
+  contexte de l'utilisateur de l'appareil est tiré de la documentation de l'application compagnon, pas d'un essai. Essaie d'abord
+  avec une maintenance sans conséquence et regarde la trace dans l'historique. Quiconque peut tirer le tiroir de notifications de
+  l'appareil déverrouillé d'un utilisateur avec `control` peut utiliser les boutons : c'est le même niveau de confiance que
+  l'application elle-même.
 - **Suspension par lots** : les automatisations sont suspendues et réactivées par lots de 20, chaque lot avec un délai
   d'attente de 30 s. La boucle d'évènements de Home Assistant n'est jamais bloquée longtemps (200 automatisations
   = 10 lots), un lot qui échoue ou se bloque n'empêche pas les suivants (**reprise partielle**) : ses automatisations

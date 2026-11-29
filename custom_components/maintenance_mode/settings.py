@@ -85,6 +85,10 @@ class SettingsMixin:
                 ][:20]
             if "notify_entities" in changes:
                 cfg["notify_entities"] = clean_notify_entities(changes["notify_entities"])
+            if "notify_actions" in changes:
+                cfg["notify_actions"] = bool(changes["notify_actions"])
+            if "notify_action_minutes" in changes:
+                cfg["notify_action_minutes"] = max(1, min(1440, int(changes["notify_action_minutes"])))
             if "notify_texts" in changes:
                 cfg["notify_texts"] = clean_notify_texts(changes["notify_texts"])
             if "notify_kinds" in changes:

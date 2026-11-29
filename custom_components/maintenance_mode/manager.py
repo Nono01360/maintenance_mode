@@ -20,6 +20,7 @@ from .settings import SettingsMixin
 from .storage import STORAGE_VERSION, MaintenanceStore, StorageMixin, default_config
 from .planning import PlanningMixin
 from .batching import BatchingMixin
+from .notification_actions import ActionsMixin
 from .hooks import HooksMixin
 from .blackout import BlackoutMixin
 from .trash import TrashMixin
@@ -58,7 +59,7 @@ def get_manager(hass: HomeAssistant) -> MaintenanceManager | None:
     return None
 
 
-class MaintenanceManager(AccessMixin, NotificationsMixin, SuspensionMixin, BatchingMixin, HooksMixin, TransactionMixin, ReconcileMixin, ReportMixin, ValidationMixin, BlackoutMixin, TrashMixin, PlanningMixin, StorageMixin, SettingsMixin, ProtectionMixin):
+class MaintenanceManager(AccessMixin, ActionsMixin, NotificationsMixin, SuspensionMixin, BatchingMixin, HooksMixin, TransactionMixin, ReconcileMixin, ReportMixin, ValidationMixin, BlackoutMixin, TrashMixin, PlanningMixin, StorageMixin, SettingsMixin, ProtectionMixin):
     """Source de vérité unique ; entités, panneau, services et calendrier la reflètent."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -94,6 +95,7 @@ class MaintenanceManager(AccessMixin, NotificationsMixin, SuspensionMixin, Batch
     def async_unload(self) -> None:
         self._unloaded = True
         self._report_detach()
+        self._actions_stop()
         self._cancel_timer()
         self._listeners.clear()
         if self._unsub_reload:
@@ -150,8 +152,11 @@ class MaintenanceManager(AccessMixin, NotificationsMixin, SuspensionMixin, Batch
             )
             await self._start_with_hooks(window)
 
-    async def async_stop(self) -> None:
+    async def async_stop(self, only_id: str | None = None) -> None:
+        """`only_id` : ne termine que CETTE maintenance (contrôle refait sous le verrou, voir notification_actions.py)."""
         async with self._lock:
+            if self.current and only_id not in (None, self.current.id):
+                raise MaintenanceError("no_current")
             if self.current:
                 await self._deactivate("manual")
                 await self._commit(now=True)
