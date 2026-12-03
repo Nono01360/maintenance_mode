@@ -13,7 +13,7 @@ STATIC_BASE = "/maintenance_mode_static"
 OVERLAY_JS = f"{STATIC_BASE}/overlay.js"
 CARD_JS = f"{STATIC_BASE}/card.js"   # carte de tableau de bord (10.1)
 PANEL_JS = f"{STATIC_BASE}/panel.js"
-PANEL_URL_PATH = "maintenance"
+PANEL_URL_PATH = "maintenance-mode"
 PANEL_ELEMENT = "maintenance-mode-panel"
 
 PLATFORMS = ["switch", "sensor", "calendar", "binary_sensor"]
