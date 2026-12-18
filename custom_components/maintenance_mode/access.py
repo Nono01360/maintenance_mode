@@ -16,6 +16,7 @@ from .const import (
     ROLE_ADMIN,
     ROLE_VIEWER,
 )
+from .history_tools import availability, enrich
 from .window import iso
 
 _SETTINGS_KEYS = (
@@ -147,7 +148,8 @@ class AccessMixin:
             if self.progress:
                 data["progress"] = dict(self.progress)
         if "history" in perms:
-            data["history"] = list(reversed(self.history))[:20]
+            data["history"] = [enrich(h) for h in reversed(self.history)][:20]
+            data["availability"] = availability(self.history, self.current, dt_util.utcnow())
         return data
 
     def _clean_roles(self, raw: list[dict[str, Any]]) -> list[dict[str, Any]]:

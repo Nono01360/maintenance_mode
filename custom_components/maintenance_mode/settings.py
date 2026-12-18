@@ -12,6 +12,7 @@ from .blackout import clean_blackouts
 from .hooks import clean_hooks
 from .notifications import clean_notify_entities, clean_notify_texts
 from .const import MAX_CONFIRM_THRESHOLD, MAX_DURATION_MINUTES, MAX_EXCLUDED_LABELS, BANNER_MODES, DEFAULT_MESSAGE, FORBIDDEN_NOTIFY, NOTIFY_KINDS
+from .history_tools import MAX_NOTE, clean_note
 from .window import parse_iso
 
 _NOTIFY_NAME = re.compile(r"^[a-z0-9_]+$")
@@ -28,6 +29,21 @@ class SettingsMixin:
             if len(kept) == len(self.history):
                 raise MaintenanceError("history_not_found")
             self.history = kept
+            await self._commit()
+
+    async def async_set_history_note(self, history_id: str, note: str) -> None:
+        """Pose (ou efface, si vide) la note d'une entrée de l'historique."""
+        note = clean_note(note)
+        if len(note) > MAX_NOTE:
+            raise MaintenanceError("note_too_long", max=MAX_NOTE)
+        async with self._lock:
+            entry = next((h for h in self.history if h.get("hid") == history_id), None)
+            if entry is None:
+                raise MaintenanceError("history_not_found")
+            if note:
+                entry["note"] = note
+            else:
+                entry.pop("note", None)
             await self._commit()
 
     async def async_clear_history(self, older_than: timedelta | None = None) -> int:

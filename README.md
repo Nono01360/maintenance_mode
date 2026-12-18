@@ -107,6 +107,15 @@ vue administrateur, les autres la vue utilisateur ; le propriétaire a toujours 
 - **Historique** des dernières maintenances (qui, quand, comment elles ont fini). Avec l'autorisation `history_delete`, on peut
   supprimer une entrée ou **tout effacer** (confirmation en deux clics). Le service `maintenance_mode.clear_history` permet de
   le faire par automatisation, éventuellement seulement pour les maintenances plus anciennes qu'une durée donnée.
+- **Historique enrichi** (autorisation `history`) : pour chaque maintenance, la **durée prévue contre la durée réelle**
+  (l'écart se lit d'un coup d'œil) ; en tête de carte, la **disponibilité sur 30 jours** (part du temps hors maintenance ;
+  les maintenances qui se chevauchent ne comptent qu'une fois). L'historique ne garde que les 50 dernières
+  maintenances : s'il est plein et ne remonte pas jusqu'au début des 30 jours, le panneau précise que le pourcentage est une
+  borne haute. Une **recherche** instantanée filtre les entrées affichées (motif, note, initiateur, pages ; les 20 plus
+  récentes). Une **note** de 500 caractères au plus peut être ajoutée à une entrée avec les autorisations `history` **et**
+  `control`. Deux boutons exportent **tout** l'historique conservé (50 entrées) en **CSV** ou en **JSON** ; dans le CSV, tout
+  texte commençant par `=`, `+`, `-`, `@`, une tabulation ou un retour chariot est précédé d'une apostrophe, pour qu'un
+  tableur ne l'interprète pas comme une formule.
 - **Bandeau** « Mode maintenance actif » pour les utilisateurs non bloqués, avec lien vers le panneau. Deux
   affichages au choix (Paramètres → Notification dans l'interface) : un **bandeau pleine largeur en haut de toute la
   page** (l'interface Home Assistant est repoussée vers le bas) ou une petite carte. Si le texte dépasse la fenêtre, il

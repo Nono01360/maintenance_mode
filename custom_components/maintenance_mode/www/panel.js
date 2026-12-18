@@ -110,6 +110,12 @@ const T = {
     perm_view: "Voir les maintenances", perm_history: "Voir l'historique",
     perm_history_delete: "Supprimer l'historique (une entrée ou tout)",
     h_clear: "Tout effacer", h_clear_confirm: "Confirmer l'effacement ?",
+    h_search: "Rechercher dans l'historique…", h_export_csv: "Exporter en CSV", h_export_json: "Exporter en JSON",
+    h_planned_actual: "Prévu {planned} · réel {actual}", h_actual: "Durée réelle {actual}",
+    h_avail: "Disponibilité sur {days} jours : {pct} %", h_avail_partial: "Historique incomplet : ce pourcentage est une borne haute.",
+    h_note: "Note", h_note_add: "Ajouter une note", h_note_edit: "Modifier la note", h_note_ph: "Note (500 caractères max)", h_note_save: "Enregistrer la note",
+    h_export_failed: "Export impossible : {err}",
+    err_note_too_long: "Note trop longue ({max} caractères max).",
     perm_control: "Démarrer, modifier et terminer la maintenance en cours",
     perm_schedule: "Planifier, modifier, dupliquer et supprimer des maintenances",
     perm_templates: "Gérer les modèles", perm_settings: "Modifier les paramètres (message, automatisations, notifications…)",
@@ -245,6 +251,12 @@ const T = {
     perm_view: "View maintenance", perm_history: "View history",
     perm_history_delete: "Delete history (one entry or everything)",
     h_clear: "Clear all", h_clear_confirm: "Confirm clearing?",
+    h_search: "Search history…", h_export_csv: "Export as CSV", h_export_json: "Export as JSON",
+    h_planned_actual: "Planned {planned} · actual {actual}", h_actual: "Actual duration {actual}",
+    h_avail: "Availability over {days} days: {pct}%", h_avail_partial: "Incomplete history: this percentage is an upper bound.",
+    h_note: "Note", h_note_add: "Add a note", h_note_edit: "Edit note", h_note_ph: "Note (500 characters max)", h_note_save: "Save note",
+    h_export_failed: "Export failed: {err}",
+    err_note_too_long: "Note too long ({max} characters max).",
     perm_control: "Start, edit and end the current maintenance",
     perm_schedule: "Schedule, edit, duplicate and delete maintenance",
     perm_templates: "Manage templates", perm_settings: "Change settings (message, automations, notifications…)",
@@ -923,6 +935,21 @@ class MaintenanceModePanel extends HTMLElement {
     return html;
   }
 
+  // Export : le serveur fabrique le fichier (CSV protégé contre l'injection de formule), le navigateur le télécharge.
+  async _exportHistory(format) {
+    try {
+      const res = await this._hass.callWS({ type: "maintenance_mode/export_history", format });
+      const url = URL.createObjectURL(new Blob([res.content], { type: format === "csv" ? "text/csv;charset=utf-8" : "application/json" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = res.filename;
+      this.shadowRoot.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      this._error = this._t("h_export_failed", { err: err?.message || String(err) });
+      this._render(true);
+    }
+  }
+
   _durText(s) {
     const m = Math.max(0, Math.round(Number(s) / 60));
     return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
@@ -968,20 +995,40 @@ class MaintenanceModePanel extends HTMLElement {
   _historyHtml() {
     const hist = this._data.history || [];
     const canDelete = this._can("history_delete");
+    const canNote = this._can("history") && this._can("control");
+    const av = this._data.availability;
     const ended = { manual: "e_manual", auto: "e_auto", replaced: "e_replaced", max_duration: "e_max_duration", hook_aborted: "e_hook_aborted" };
     const clearText = this._confirm === "hist:all" ? this._t("h_clear_confirm") : this._t("h_clear");
     return `<ha-card class="card">
       <div class="row"><div class="grow"><h2>${this._t("h_title")}</h2></div>
         ${canDelete && hist.length ? `<button class="btn sm danger" data-action="clear-history">${clearText}</button>` : ""}</div>
+      ${av ? `<div class="muted" data-role="availability">${this._t("h_avail", { days: av.days, pct: av.percent.toLocaleString(this._lang()) })}${av.complete ? "" : ` · ${this._t("h_avail_partial")}`}</div>` : ""}
+      ${hist.length ? `<div class="row" style="margin-top:8px">
+        <input type="text" placeholder="${esc(this._t("h_search"))}" data-field="hist.search" value="${esc(this._histFilter || "")}">
+        <button class="btn sm" data-action="export-history" data-format="csv">${this._t("h_export_csv")}</button>
+        <button class="btn sm" data-action="export-history" data-format="json">${this._t("h_export_json")}</button></div>` : ""}
       ${hist.length ? hist.map((h) => {
+        const hay = [h.reason, h.note, h.started_by, ...(h.pages || [])].join(" ").toLowerCase();
+        const hidden = this._histFilter && !hay.includes(this._histFilter.toLowerCase());
+        const dur = h.actual_seconds == null ? "" : h.planned_seconds == null
+          ? this._t("h_actual", { actual: this._durText(h.actual_seconds) })
+          : this._t("h_planned_actual", { planned: this._durText(h.planned_seconds), actual: this._durText(h.actual_seconds) });
+        const editing = this._noteEdit === h.hid;
+        const noteHtml = editing
+          ? `<div class="row" style="margin-top:4px"><input type="text" maxlength="500" placeholder="${esc(this._t("h_note_ph"))}" data-field="hist.note" value="${esc(this._noteDraft || "")}">
+              <button class="btn sm primary" data-action="save-note" data-hid="${esc(h.hid)}">${this._t("h_note_save")}</button>
+              <button class="btn sm" data-action="cancel-note">${this._t("cancel")}</button></div>`
+          : `${h.note ? `<div style="margin-top:4px;white-space:pre-line" data-role="note"><span class="muted">${this._t("h_note")} :</span> ${esc(h.note)}</div>` : ""}
+              ${canNote && h.hid ? `<button class="btn sm" style="margin-top:4px" data-action="edit-note" data-hid="${esc(h.hid)}" data-note="${esc(h.note || "")}">${this._t(h.note ? "h_note_edit" : "h_note_add")}</button>` : ""}`;
         const byText = h.started_by ? ` · ${this._t("h_by", { who: h.started_by })}` : "";
         const endStatus = this._t(ended[h.ended_by] || "e_auto");
         const delText = this._confirm === "hist:" + h.hid ? this._t("confirm_delete") : this._t("delete");
-        return `<div class="item">
+        return `<div class="item" data-hist="${esc(hay)}" ${hidden ? "hidden" : ""}>
           <div class="badge"><ha-icon icon="mdi:history"></ha-icon></div>
           <div class="grow"><h3>${this._fmt(h.start)} → ${this._fmt(h.ended_at)}</h3>
-            <div class="muted">${endStatus}${byText}</div>${h.reason ? `<div style="margin-top:4px">${esc(h.reason)}</div>` : ""}
+            <div class="muted">${endStatus}${byText}</div>${dur ? `<div class="muted" data-role="duration">${dur}</div>` : ""}${h.reason ? `<div style="margin-top:4px">${esc(h.reason)}</div>` : ""}
             ${this._chips(h)}
+            ${noteHtml}
             ${h.report ? this._reportHtml(h.report) : ""}
             ${h.hooks && h.hooks.length ? `<div class="muted" style="margin-top:4px" data-role="hook-results">${this._t("h_hooks", { ok: h.hooks.filter((x) => x.status === "ok").length, ko: h.hooks.filter((x) => x.status !== "ok").length })}</div>` : ""}
           </div>
@@ -1365,7 +1412,12 @@ class MaintenanceModePanel extends HTMLElement {
       this.shadowRoot.querySelectorAll("[data-filter]").forEach((row) => {
         row.hidden = !!f && !row.dataset.filter.includes(f);
       });
-    } else if (field === "form.start") this._form.start = t.value;
+    } else if (field === "hist.search") {
+      this._histFilter = t.value;
+      const f = t.value.toLowerCase();
+      this.shadowRoot.querySelectorAll("[data-hist]").forEach((row) => { row.hidden = !!f && !row.dataset.hist.includes(f); });
+    } else if (field === "hist.note") this._noteDraft = t.value;
+    else if (field === "form.start") this._form.start = t.value;
     else if (field === "form.end") this._form.end = t.value;
     else if (field === "form.reason") this._form.reason = t.value;
     else if (field === "form.max") { this._form.max = t.value; this._preview = null; }
@@ -1520,6 +1572,17 @@ async _act(action, target) {
       } else {
         this._confirm = key;
         this._render(true);
+      }
+    } else if (action === "export-history") {
+      await this._exportHistory(target.dataset.format);
+    } else if (action === "edit-note") {
+      this._noteEdit = target.dataset.hid; this._noteDraft = target.dataset.note || "";
+      this._render(true);
+    } else if (action === "cancel-note") {
+      this._noteEdit = null; this._render(true);
+    } else if (action === "save-note") {
+      if (await this._call("set_history_note", { history_id: target.dataset.hid, note: this._noteDraft || "" })) {
+        this._noteEdit = null; this._render(true);
       }
     } else if (action === "clear-history") {
       if (this._confirm === "hist:all") {

@@ -17,6 +17,8 @@ Vue d'ensemble de l'intégration **Mode maintenance** (0.7). Chaque module Pytho
 | `batching.py` | suspension / réactivation par lots : délai d'attente par lot, reprise partielle, progression |
 | `hooks.py` | hooks avant / après (scripts, scènes) : ordre, délai, politique d'échec, protection contre les boucles |
 | `report.py` | bilan de fin : durée réelle, entités devenues indisponibles, erreurs du journal (collecteur borné) |
+| `history_tools.py` | historique enrichi : durée prévue / réelle, disponibilité sur 30 jours, export CSV / JSON (fonctions pures) |
+| `ws_history.py` | commandes websocket `set_history_note` (history + control) et `export_history` (history) |
 | `logbook.py` | description des évènements démarrée / terminée pour le Journal de Home Assistant |
 | `binary_sensor.py` | « Problème » (écarts de réconciliation, hook en échec, stockage illisible) ; les capteurs de santé sont dans `sensor.py` |
 | `device_trigger.py` | déclencheurs d'appareil « démarrée » / « terminée » (évènements du bus) |
