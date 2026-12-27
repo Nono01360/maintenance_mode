@@ -109,6 +109,12 @@ const T = {
     e_manual: "arrêtée à la main", e_auto: "terminée automatiquement", e_replaced: "remplacée par une autre",
     perm_view: "Voir les maintenances", perm_history: "Voir l'historique",
     perm_history_delete: "Supprimer l'historique (une entrée ou tout)",
+    cat_label: "Catégorie", cat_none: "Aucune", cat_filter_all: "Toutes les catégories",
+    s_categories: "Catégories", cat_hint: "Jusqu'à 10 catégories, avec une couleur parmi huit. La gravité et la suspension choisies ici servent de valeurs de départ dans le formulaire (un modèle choisi ensuite les remplace). Supprimer une catégorie la retire des modèles et des maintenances qui l'utilisaient ; l'historique n'est pas modifié.",
+    cat_name_ph: "Nom de la catégorie", cat_add: "Ajouter une catégorie", cat_new: "Nouvelle catégorie", cat_none_yet: "Aucune catégorie.",
+    cat_default_sev: "Gravité par défaut", cat_default_pause: "Suspendre les automatisations par défaut",
+    cat_color_blue: "Bleu", cat_color_green: "Vert", cat_color_orange: "Orange", cat_color_red: "Rouge", cat_color_purple: "Violet", cat_color_teal: "Turquoise", cat_color_pink: "Rose", cat_color_grey: "Gris",
+    err_category_invalid: "Catégorie inconnue.",
     h_clear: "Tout effacer", h_clear_confirm: "Confirmer l'effacement ?",
     h_search: "Rechercher dans l'historique…", h_export_csv: "Exporter en CSV", h_export_json: "Exporter en JSON",
     h_planned_actual: "Prévu {planned} · réel {actual}", h_actual: "Durée réelle {actual}",
@@ -250,6 +256,12 @@ const T = {
     e_manual: "stopped manually", e_auto: "ended automatically", e_replaced: "replaced by another",
     perm_view: "View maintenance", perm_history: "View history",
     perm_history_delete: "Delete history (one entry or everything)",
+    cat_label: "Category", cat_none: "None", cat_filter_all: "All categories",
+    s_categories: "Categories", cat_hint: "Up to 10 categories, each with one of eight colors. The severity and pause chosen here are the starting values in the form (a template picked afterwards replaces them). Deleting a category removes it from the templates and maintenance that used it; history is left untouched.",
+    cat_name_ph: "Category name", cat_add: "Add a category", cat_new: "New category", cat_none_yet: "No category.",
+    cat_default_sev: "Default severity", cat_default_pause: "Pause automations by default",
+    cat_color_blue: "Blue", cat_color_green: "Green", cat_color_orange: "Orange", cat_color_red: "Red", cat_color_purple: "Purple", cat_color_teal: "Teal", cat_color_pink: "Pink", cat_color_grey: "Grey",
+    err_category_invalid: "Unknown category.",
     h_clear: "Clear all", h_clear_confirm: "Confirm clearing?",
     h_search: "Search history…", h_export_csv: "Export as CSV", h_export_json: "Export as JSON",
     h_planned_actual: "Planned {planned} · actual {actual}", h_actual: "Actual duration {actual}",
@@ -354,6 +366,8 @@ const EXTRA_PAGES = {
 const SETTLE_MS = 300;
 
 const NOTIFY_KINDS = ["pre", "started", "end_soon", "ended"];
+// Palette FIXE des catégories : la couleur affichée vient toujours d'ici, jamais d'une chaîne reçue du serveur
+const CAT_COLORS = ["blue", "green", "orange", "red", "purple", "teal", "pink", "grey"];
 // Cartes de l'onglet Paramètres : chacune s'enregistre séparément (et ne touche qu'à ses propres réglages)
 const SETTINGS_BLOCKS = {
   page: ["message", "max_duration_minutes", "confirm_threshold", "warn_minutes"],
@@ -365,6 +379,7 @@ const SETTINGS_BLOCKS = {
   users: ["allowed_users"],
   notify: ["notify_services", "notify_entities", "notify_kinds", "end_soon_minutes", "notify_actions", "notify_action_minutes"],
   texts: ["notify_texts"],
+  categories: ["categories"],
   banner: ["banner_mode", "banner_scroll"],
   compat: ["compat_mode"],
 };
@@ -404,6 +419,10 @@ const STYLES = `
   progress { width: 100%; accent-color: var(--primary-color); }
   .badge.warn { background: color-mix(in srgb, var(--warning-color, #ff9800) 20%, transparent); color: var(--warning-color, #ff9800); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .cat-blue { --cat: #2196f3; } .cat-green { --cat: #4caf50; } .cat-orange { --cat: #ff9800; } .cat-red { --cat: #f44336; }
+  .cat-purple { --cat: #9c27b0; } .cat-teal { --cat: #009688; } .cat-pink { --cat: #e91e63; } .cat-grey { --cat: #9e9e9e; }
+  .chip.cat { background: color-mix(in srgb, var(--cat) 22%, transparent); border: 1px solid var(--cat); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--cat); flex: none; }
   .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 12px; font-size: 12px;
     background: var(--secondary-background-color); color: var(--primary-text-color); }
   .chip button { border: none; background: transparent; color: inherit; cursor: pointer; padding: 0 0 0 2px; font-size: 14px; line-height: 1; }
@@ -554,6 +573,7 @@ class MaintenanceModePanel extends HTMLElement {
       compat_mode: c.compat_mode === true,
       max_duration_minutes: Number(c.max_duration_minutes) || 0,
       confirm_threshold: Number(c.confirm_threshold ?? 20),
+      categories: (c.categories || []).map((x) => ({ id: x.id, name: x.name, color: x.color, default_severity: x.default_severity, default_pause: x.default_pause !== false })),
       hooks: (c.hooks || []).map((h) => ({ ...h })),
       blackouts: (c.blackouts || []).map((b) => ({ id: b.id, name: b.name, days: [...b.days], start: b.start, end: b.end })),
       excluded_automations: [...(c.excluded_automations || [])],
@@ -594,6 +614,7 @@ class MaintenanceModePanel extends HTMLElement {
       max_duration_minutes: Number(d.max_duration_minutes) || 0,
       confirm_threshold: Number(d.confirm_threshold) || 0,
       hooks: (d.hooks || []).map((h) => ({ ...(h.id ? { id: h.id } : {}), name: (h.name || "").trim(), when: h.when, entity_id: (h.entity_id || "").trim(), timeout: Number(h.timeout) || 30, on_failure: h.on_failure })),
+      categories: (d.categories || []).filter((x) => x.name.trim()).map((x) => ({ ...(x.id ? { id: x.id } : {}), name: x.name.trim(), color: CAT_COLORS.includes(x.color) ? x.color : "grey", default_severity: x.default_severity, default_pause: !!x.default_pause })),
       blackouts: d.blackouts.map((b) => ({ ...(b.id ? { id: b.id } : {}), name: b.name.trim(), days: b.days, start: b.start, end: b.end })),
       excluded_automations: d.excluded_automations,
       excluded_labels: d.excluded_labels,
@@ -707,13 +728,25 @@ class MaintenanceModePanel extends HTMLElement {
 
   _repeatLabel(r) { return this._t(`repeat_${r}`); }
 
+  _cats() { return this._data?.categories || []; }
+  _cat(id) { return id ? this._cats().find((c) => c.id === id) : undefined; }
+  _catColor(c) { return CAT_COLORS.includes(c?.color) ? c.color : "grey"; }
+
+  _catFilterHtml() {
+    if (!this._cats().length) return "";
+    return `<select data-action="cat-filter" aria-label="${esc(this._t("cat_label"))}" style="width:auto"><option value="">${this._t("cat_filter_all")}</option>${this._cats().map((c) =>
+      `<option value="${esc(c.id)}" ${this._catFilter === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>`;
+  }
+
   _chips(w) {
     const scope = w.pages && w.pages.length
       ? w.pages.map((p) => `<span class="chip">${esc(this._pageLabel(p))}</span>`).join("")
       : `<span class="chip">${this._t("all_ha")}</span>`;
     const rep = w.repeat && w.repeat !== "none" ? `<span class="chip">↻ ${this._repeatLabel(w.repeat)}</span>` : "";
     const sev = w.severity && w.severity !== "blocking" ? `<span class="chip" data-role="severity">${this._t("sev_" + w.severity)}</span>` : "";
-    return `<div class="chips">${scope}${rep}${sev}</div>`;
+    const cat = this._cat(w.category);
+    const catChip = cat ? `<span class="chip cat cat-${this._catColor(cat)}" data-role="category">${esc(cat.name)}</span>` : "";
+    return `<div class="chips">${catChip}${scope}${rep}${sev}</div>`;
   }
 
   _automations() {
@@ -903,11 +936,12 @@ class MaintenanceModePanel extends HTMLElement {
     }
 
     html += `<ha-card class="card"><div class="row"><div class="grow"><h2>${this._t("planned_title")}</h2></div>
+      ${this._catFilterHtml()}
       ${canSchedule && (!this._form || this._form.id) ? `<button class="btn primary sm" data-action="open-add">${this._t("plan_btn")}</button>` : ""}</div>`;
     if (!d.upcoming.length) {
       html += `<div class="empty"><ha-icon icon="mdi:calendar-blank-outline"></ha-icon>${this._t("nothing")}</div>`;
     } else {
-      html += d.upcoming.map((w) => {
+      html += d.upcoming.filter((w) => !this._catFilter || w.category === this._catFilter).map((w) => {
         const isEditingThis = this._form && this._form.id === w.id && (this._form.mode === "edit" || this._form.mode === "add");
         const deleteText = this._confirm === w.id ? this._t("confirm_delete") : this._t("delete");
         return `<div class="item" style="flex-direction: column; gap: 0;">
@@ -1001,6 +1035,7 @@ class MaintenanceModePanel extends HTMLElement {
     const clearText = this._confirm === "hist:all" ? this._t("h_clear_confirm") : this._t("h_clear");
     return `<ha-card class="card">
       <div class="row"><div class="grow"><h2>${this._t("h_title")}</h2></div>
+        ${this._catFilterHtml()}
         ${canDelete && hist.length ? `<button class="btn sm danger" data-action="clear-history">${clearText}</button>` : ""}</div>
       ${av ? `<div class="muted" data-role="availability">${this._t("h_avail", { days: av.days, pct: av.percent.toLocaleString(this._lang()) })}${av.complete ? "" : ` · ${this._t("h_avail_partial")}`}</div>` : ""}
       ${hist.length ? `<div class="row" style="margin-top:8px">
@@ -1009,7 +1044,7 @@ class MaintenanceModePanel extends HTMLElement {
         <button class="btn sm" data-action="export-history" data-format="json">${this._t("h_export_json")}</button></div>` : ""}
       ${hist.length ? hist.map((h) => {
         const hay = [h.reason, h.note, h.started_by, ...(h.pages || [])].join(" ").toLowerCase();
-        const hidden = this._histFilter && !hay.includes(this._histFilter.toLowerCase());
+        const hidden = (this._histFilter && !hay.includes(this._histFilter.toLowerCase())) || (this._catFilter && h.category !== this._catFilter);
         const dur = h.actual_seconds == null ? "" : h.planned_seconds == null
           ? this._t("h_actual", { actual: this._durText(h.actual_seconds) })
           : this._t("h_planned_actual", { planned: this._durText(h.planned_seconds), actual: this._durText(h.actual_seconds) });
@@ -1091,6 +1126,9 @@ class MaintenanceModePanel extends HTMLElement {
         <select data-action="form-repeat">${["none", "daily", "weekly", "monthly"].map((r) =>
           `<option value="${r}" ${f.repeat === r ? "selected" : ""}>${this._repeatLabel(r)}</option>`).join("")}</select>
         <span class="muted">${this._t("repeat_hint")}</span></label>` : ""}
+      ${this._cats().length ? `<label class="field">${this._t("cat_label")}
+        <select data-action="form-category"><option value="">${this._t("cat_none")}</option>${this._cats().map((c) =>
+          `<option value="${esc(c.id)}" ${f.category === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>` : ""}
       <label class="field">${this._t("sev_label")}
         <select data-action="form-severity">${["blocking", "warning", "info"].map((v) =>
           `<option value="${v}" ${(f.severity || "blocking") === v ? "selected" : ""}>${this._t("sev_" + v)}</option>`).join("")}</select>
@@ -1248,6 +1286,8 @@ class MaintenanceModePanel extends HTMLElement {
           <input type="number" min="1" max="1440" data-field="draft.actionmin" value="${esc(dr.notify_action_minutes)}"></label></div>`}
       ${this._blockActions("notify")}</div></ha-card>
 
+      ${this._categoriesCardHtml()}
+
       <ha-card class="card"><div class="col">
         <div><h2>${this._t("s_banner")}</h2><div class="muted">${this._t("banner_hint")}</div></div>
         <label class="field">${this._t("banner_mode")}
@@ -1313,6 +1353,26 @@ class MaintenanceModePanel extends HTMLElement {
     return `<div><h3>${this._t("diag_title")}</h3>
       ${d.enabled === false ? `<div class="muted">${this._t("diag_mode_on")}</div>` : ""}
       <table>${row("diag_main", d.main)}${row("diag_sidebar", d.sidebar)}${row("diag_pushed", d.pushed)}${row("diag_menu", d.menuHidden)}</table></div>`;
+  }
+
+  _categoriesCardHtml() {
+    const cats = this._draft.categories || [];
+    return `<ha-card class="card" data-card="categories"><div class="col">
+      <div><h2>${this._t("s_categories")}</h2><div class="muted">${this._t("cat_hint")}</div></div>
+      ${cats.length ? cats.map((c, i) => `<div class="item cat-${CAT_COLORS.includes(c.color) ? c.color : "grey"}" style="flex-direction:column;gap:8px" data-cat-row="${i}">
+        <div class="row" style="width:100%"><span class="dot"></span>
+          <input type="text" maxlength="30" placeholder="${esc(this._t("cat_name_ph"))}" data-field="cat.name" data-idx="${i}" value="${esc(c.name)}">
+          <button class="btn sm danger" data-action="cat-delete" data-idx="${i}">${this._confirm === "cat:" + i ? this._t("confirm_delete") : this._t("delete")}</button></div>
+        <div class="grid2" style="width:100%">
+          <label class="field">${this._t("cat_label")}
+            <select data-action="cat-color" data-idx="${i}">${CAT_COLORS.map((k) => `<option value="${k}" ${c.color === k ? "selected" : ""}>${this._t("cat_color_" + k)}</option>`).join("")}</select></label>
+          <label class="field">${this._t("cat_default_sev")}
+            <select data-action="cat-sev" data-idx="${i}">${["blocking", "warning", "info"].map((v) => `<option value="${v}" ${c.default_severity === v ? "selected" : ""}>${this._t("sev_" + v)}</option>`).join("")}</select></label>
+        </div>
+        <label class="check"><input type="checkbox" data-action="cat-pause" data-idx="${i}" ${c.default_pause ? "checked" : ""}><span>${this._t("cat_default_pause")}</span></label>
+      </div>`).join("") : `<div class="muted">${this._t("cat_none_yet")}</div>`}
+      ${cats.length < 10 ? `<div><button class="btn sm" data-action="cat-add">${this._t("cat_add")}</button></div>` : ""}
+      ${this._blockActions("categories")}</div></ha-card>`;
   }
 
   _templatesHtml() {
@@ -1425,6 +1485,7 @@ class MaintenanceModePanel extends HTMLElement {
     else if (field === "form.tplName") this._form.tplName = t.value;
     else if (field === "role.name") { this._rolesDraft[Number(t.dataset.idx)].name = t.value; this._markRolesDirty(); }
     else if (field === "draft.message") { this._draft.message = t.value; this._markDirty(); }
+    else if (field === "cat.name") { this._draft.categories[Number(t.dataset.idx)].name = t.value; this._markDirty(); }
     else if (field === "hk.name") { this._draft.hooks[Number(t.dataset.idx)].name = t.value; this._markDirty(); }
     else if (field === "hk.entity") { this._draft.hooks[Number(t.dataset.idx)].entity_id = t.value; this._markDirty(); }
     else if (field === "hk.timeout") { this._draft.hooks[Number(t.dataset.idx)].timeout = t.value; this._markDirty(); }
@@ -1492,6 +1553,7 @@ class MaintenanceModePanel extends HTMLElement {
       pause: w ? w.pause_automations !== false : true,
       repeat: w?.repeat || "none",
       severity: w?.severity || "blocking",
+      category: this._cat(w?.category) ? w.category : "",
       notify_end: !!(w && !dup && w.notify_end),
       max: w && w.max_minutes != null ? String(w.max_minutes) : "",
       override: false, needsConfirm: 0, confirm: false,
@@ -1510,6 +1572,7 @@ class MaintenanceModePanel extends HTMLElement {
     f.scope = f.pages.length ? "pages" : "all";
     f.pause = t.pause_automations !== false;
     f.severity = t.severity || "blocking";
+    if (this._cat(t.category)) f.category = t.category;     // le modèle l'emporte : ses valeurs sont posées APRÈS les défauts de la catégorie
     f.repeat = t.repeat || "none";
     f.max = t.max_minutes != null ? String(t.max_minutes) : "";
     if (t.duration) {
@@ -1529,13 +1592,13 @@ class MaintenanceModePanel extends HTMLElement {
       if (mins > 0) duration = mins;
     }
     const tpl = { name, reason: f.reason.trim(), pages: f.scope === "pages" ? f.pages : [],
-      pause_automations: f.pause, severity: f.severity || "blocking", duration, repeat: f.repeat, max_minutes: f.max === "" ? null : Number(f.max) };
+      pause_automations: f.pause, severity: f.severity || "blocking", category: f.category || "", duration, repeat: f.repeat, max_minutes: f.max === "" ? null : Number(f.max) };
     const templates = [...(this._data.config?.templates || []), tpl];
     if (await this._call("update_config", { templates })) { f.tplName = ""; this._render(true); }
   }
 
 async _act(action, target) {
-    const keepConfirm = ["stop-current", "delete-item", "delete-template", "delete-role", "delete-history", "clear-history"];
+    const keepConfirm = ["cat-delete", "stop-current", "delete-item", "delete-template", "delete-role", "delete-history", "clear-history"];
     if (!keepConfirm.includes(action)) this._confirm = null;
 
     if (action === "tab") {
@@ -1632,6 +1695,28 @@ async _act(action, target) {
       this._form.repeat = target.value;
     } else if (action === "form-notify-end") {
       this._form.notify_end = target.checked;
+    } else if (action === "form-category") {
+      const f = this._form; f.category = target.value;
+      const c = this._cat(target.value);
+      if (c) { f.severity = c.default_severity; f.pause = c.default_pause !== false; }      // réglages de départ ; un modèle choisi ensuite les remplace
+      this._render(true);
+    } else if (action === "cat-filter") {
+      this._catFilter = target.value; this._render(true);
+    } else if (action === "cat-add") {
+      this._draft.categories.push({ id: null, name: this._t("cat_new"), color: "blue", default_severity: "blocking", default_pause: true });
+      this._render(true);
+    } else if (action === "cat-delete") {
+      const idx = Number(target.dataset.idx);
+      if (this._confirm === "cat:" + idx) { this._draft.categories.splice(idx, 1); this._confirm = null; }
+      else this._confirm = "cat:" + idx;
+      this._render(true);
+    } else if (action === "cat-color" || action === "cat-sev") {
+      const c = this._draft.categories[Number(target.dataset.idx)];
+      if (action === "cat-color" && CAT_COLORS.includes(target.value)) c.color = target.value;
+      if (action === "cat-sev") c.default_severity = target.value;
+      this._markDirty(); this._render(true);
+    } else if (action === "cat-pause") {
+      this._draft.categories[Number(target.dataset.idx)].default_pause = target.checked; this._markDirty();
     } else if (action === "form-severity") {
       this._form.severity = target.value;
     } else if (action === "form-pause") {
@@ -1816,16 +1901,16 @@ async _act(action, target) {
         this._render(true);
         return;
       }
-      const payload = { ...base, start: iso(f.start), end, pause_automations: f.pause, severity: f.severity || "blocking", notify_end: !!f.notify_end, repeat: f.repeat, max_minutes: f.max === "" ? null : Number(f.max), ...ovr };
+      const payload = { ...base, start: iso(f.start), end, pause_automations: f.pause, severity: f.severity || "blocking", category: f.category || "", notify_end: !!f.notify_end, repeat: f.repeat, max_minutes: f.max === "" ? null : Number(f.max), ...ovr };
       // CORRECTION : add_window et update_window
       ok = f.mode === "add"
         ? await this._call("add_window", payload)
         : await this._call("update_window", { window_id: f.id, ...payload });
     } else if (f.mode === "now") {
       // CORRECTION : endpoint "start" au lieu de "start_now"
-      ok = await this._call("start", { ...base, end, pause_automations: f.pause, severity: f.severity || "blocking", notify_end: !!f.notify_end, max_minutes: f.max === "" ? null : Number(f.max), ...ovr });
+      ok = await this._call("start", { ...base, end, pause_automations: f.pause, severity: f.severity || "blocking", category: f.category || "", notify_end: !!f.notify_end, max_minutes: f.max === "" ? null : Number(f.max), ...ovr });
     } else {
-      ok = await this._call("update_current", { ...base, end, severity: f.severity || "blocking" });
+      ok = await this._call("update_current", { ...base, end, severity: f.severity || "blocking", category: f.category || "" });
     }
     
     if (ok) {

@@ -18,6 +18,8 @@ Vue d'ensemble de l'intégration **Mode maintenance** (0.7). Chaque module Pytho
 | `hooks.py` | hooks avant / après (scripts, scènes) : ordre, délai, politique d'échec, protection contre les boucles |
 | `report.py` | bilan de fin : durée réelle, entités devenues indisponibles, erreurs du journal (collecteur borné) |
 | `history_tools.py` | historique enrichi : durée prévue / réelle, disponibilité sur 30 jours, export CSV / JSON (fonctions pures) |
+| `categories.py` | catégories colorées : nettoyage (10 au plus, palette fixe de huit couleurs), résolution par nom ou identifiant, réglages par défaut, nettoyage des renvois |
+| `window_ops.py` | ajout et modification d'une maintenance planifiée (extrait de `manager.py`, comportement inchangé) |
 | `ws_history.py` | commandes websocket `set_history_note` (history + control) et `export_history` (history) |
 | `logbook.py` | description des évènements démarrée / terminée pour le Journal de Home Assistant |
 | `binary_sensor.py` | « Problème » (écarts de réconciliation, hook en échec, stockage illisible) ; les capteurs de santé sont dans `sensor.py` |

@@ -22,7 +22,7 @@ from .window import iso
 _SETTINGS_KEYS = (
     "automations", "allowed_users", "warn_minutes", "end_soon_minutes", "message",
     "notify_services", "notify_kinds", "notify_entities", "notify_texts", "banner_mode", "banner_scroll", "compat_mode", "max_duration_minutes", "blackouts", "confirm_threshold",
-    "selected_labels", "selected_areas", "excluded_automations", "excluded_labels",
+    "selected_labels", "selected_areas", "excluded_automations", "excluded_labels", "categories",
 )
 
 
@@ -116,6 +116,7 @@ class AccessMixin:
             "current": self.current.as_dict(public=True) if self.current else None,
             "upcoming": [w.as_dict(public=True) for w in self.schedule],
             "message": self.config["message"],
+            "categories": [dict(c) for c in self.config["categories"]],
         }
         cfg: dict[str, Any] = {}
         if "settings" in perms:

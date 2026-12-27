@@ -108,6 +108,10 @@
           "name": "Gravité",
           "description": "Information et avertissement ne bloquent personne (bandeau seulement) ; bloquante affiche la page de maintenance."
         },
+        "category": {
+          "name": "Catégorie",
+          "description": "Nom ou identifiant d'une catégorie (Paramètres › Catégories). Sans gravité ni suspension explicites, ses réglages par défaut s'appliquent."
+        },
         "notify_at_end": {
           "name": "Me prévenir à la fin",
           "description": "Envoie la notification de fin de cette maintenance même si ce type de notification est désactivé (il faut au moins un service ou une entité de notification)."
@@ -157,6 +161,10 @@
         "severity": {
           "name": "Gravité",
           "description": "Information et avertissement ne bloquent personne (bandeau seulement) ; bloquante affiche la page de maintenance."
+        },
+        "category": {
+          "name": "Catégorie",
+          "description": "Nom ou identifiant d'une catégorie (Paramètres › Catégories). Sans gravité ni suspension explicites, ses réglages par défaut s'appliquent."
         },
         "notify_at_end": {
           "name": "Me prévenir à la fin",

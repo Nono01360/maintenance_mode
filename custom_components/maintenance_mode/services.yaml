@@ -14,11 +14,9 @@ start:
         text:
           multiple: true
     pause_automations:
-      default: true
       selector:
         boolean:
     severity:
-      default: blocking
       selector:
         select:
           translation_key: severity
@@ -26,6 +24,9 @@ start:
             - info
             - warning
             - blocking
+    category:
+      selector:
+        text:
     notify_at_end:
       default: false
       selector:
@@ -59,11 +60,9 @@ schedule:
         text:
           multiple: true
     pause_automations:
-      default: true
       selector:
         boolean:
     severity:
-      default: blocking
       selector:
         select:
           translation_key: severity
@@ -71,6 +70,9 @@ schedule:
             - info
             - warning
             - blocking
+    category:
+      selector:
+        text:
     notify_at_end:
       default: false
       selector:
@@ -119,6 +121,5 @@ preview:
         text:
           multiple: true
     pause_automations:
-      default: true
       selector:
         boolean:

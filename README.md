@@ -116,6 +116,16 @@ vue administrateur, les autres la vue utilisateur ; le propriétaire a toujours 
   `control`. Deux boutons exportent **tout** l'historique conservé (50 entrées) en **CSV** ou en **JSON** ; dans le CSV, tout
   texte commençant par `=`, `+`, `-`, `@`, une tabulation ou un retour chariot est précédé d'une apostrophe, pour qu'un
   tableur ne l'interprète pas comme une formule.
+- **Catégories colorées** (Paramètres › Catégories, autorisation `settings`) : jusqu'à 10 catégories, de 30 caractères au plus
+  pour le nom, avec une couleur parmi **huit** (bleu, vert, orange, rouge, violet, turquoise, rose, gris : jamais une valeur
+  libre). Chaque catégorie porte une **gravité** et un réglage de **suspension** par défaut, repris comme valeurs de départ
+  dans le formulaire ; un **modèle** choisi ensuite les remplace (un modèle peut avoir sa catégorie). Une pastille colorée
+  apparaît sur les maintenances planifiées, en cours, dans l'historique et dans les modèles, avec un filtre par catégorie pour
+  la liste et l'historique. Tout lecteur du panneau voit les noms et les couleurs ; seule l'autorisation `settings` les modifie.
+  Les services `start` et `schedule` acceptent `category` (**nom ou identifiant** ; une catégorie inconnue est refusée) : sans
+  `severity` ni `pause_automations` explicites, ce sont les réglages de la catégorie qui s'appliquent, sinon les valeurs
+  d'origine (`blocking`, `true`). Supprimer une catégorie la retire des modèles et des maintenances qui l'utilisaient ;
+  les entrées de l'historique ne sont pas modifiées (leur pastille disparaît).
 - **Bandeau** « Mode maintenance actif » pour les utilisateurs non bloqués, avec lien vers le panneau. Deux
   affichages au choix (Paramètres → Notification dans l'interface) : un **bandeau pleine largeur en haut de toute la
   page** (l'interface Home Assistant est repoussée vers le bas) ou une petite carte. Si le texte dépasse la fenêtre, il

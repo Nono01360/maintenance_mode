@@ -9,7 +9,7 @@ from homeassistant.components import websocket_api
 from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers import config_validation as cv
 
-from .const import MAX_NOTIFY_ENTITIES, MAX_NOTIFY_MESSAGE, MAX_NOTIFY_TITLE, HOOK_WHEN, MAX_HOOK_TIMEOUT, MAX_HOOKS, BANNER_MODES, MAX_CONFIRM_THRESHOLD, MAX_DURATION_MINUTES, NOTIFY_KINDS, PERMISSIONS, REPEATS, SEVERITIES
+from .const import CATEGORY_COLORS, MAX_CATEGORIES, MAX_NOTIFY_ENTITIES, MAX_NOTIFY_MESSAGE, MAX_NOTIFY_TITLE, HOOK_WHEN, MAX_HOOK_TIMEOUT, MAX_HOOKS, BANNER_MODES, MAX_CONFIRM_THRESHOLD, MAX_DURATION_MINUTES, NOTIFY_KINDS, PERMISSIONS, REPEATS, SEVERITIES
 from .limits import ID, MAX_ENTITIES, MAX_LIST, MAX_USERS, PAGES, TEXT, bounded_list
 from .ws_common import _command
 
@@ -25,6 +25,16 @@ _TEMPLATE = vol.Schema(
         vol.Optional("repeat", default="none"): vol.In(REPEATS),
         vol.Optional("severity", default="blocking"): vol.In(SEVERITIES),
         vol.Optional("max_minutes"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_DURATION_MINUTES))),
+        vol.Optional("category", default=""): ID,
+    }
+)
+_CATEGORY = vol.Schema(
+    {
+        vol.Optional("id"): ID,
+        vol.Required("name"): TEXT,
+        vol.Optional("color", default="grey"): vol.In(CATEGORY_COLORS),
+        vol.Optional("default_severity", default="blocking"): vol.In(SEVERITIES),
+        vol.Optional("default_pause", default=True): cv.boolean,
     }
 )
 _BLACKOUT = vol.Schema(
@@ -68,6 +78,7 @@ _CONFIG_PERMS = {
     "excluded_automations": "settings",
     "excluded_labels": "settings",
     "hooks": "settings",          # + administrateur Home Assistant (exécute des scripts : voir ws_update_config)
+    "categories": "settings",
     "templates": "templates",
     "roles": "access",
     "panel_access": "access",
@@ -109,6 +120,7 @@ _HOOK = vol.Schema({
         vol.Optional("selected_areas"): bounded_list(ID, MAX_LIST),
         vol.Optional("excluded_automations"): bounded_list(vol.All(cv.string, vol.Length(max=255)), MAX_ENTITIES),
         vol.Optional("excluded_labels"): bounded_list(ID, MAX_LIST),
+        vol.Optional("categories"): bounded_list(_CATEGORY, MAX_CATEGORIES),
         vol.Optional("templates"): bounded_list(_TEMPLATE, MAX_LIST),
         vol.Optional("roles"): bounded_list(_ROLE, MAX_LIST),
         vol.Optional("panel_access"): vol.All({ID: ID}, vol.Length(max=MAX_USERS)),

@@ -83,6 +83,7 @@ class ValidationMixin:
                     "max_minutes": ValidationMixin._clean_max(t.get("max_minutes")),
                     "repeat": repeat if repeat in REPEATS else "none",
                     "severity": t.get("severity") if t.get("severity") in SEVERITIES else "blocking",
+                    "category": str(t.get("category") or "")[:64],   # vérifiée par categories.py (sync_category_refs)
                 }
             )
         return out

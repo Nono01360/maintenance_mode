@@ -21,8 +21,9 @@ _COMMON = {
     vol.Optional("duration"): cv.time_period,
     vol.Optional("reason", default=""): TEXT,
     vol.Optional("pages", default=[]): vol.All(cv.ensure_list, PAGES),
-    vol.Optional("pause_automations", default=True): cv.boolean,
-    vol.Optional("severity", default="blocking"): vol.In(SEVERITIES),
+    vol.Optional("pause_automations"): cv.boolean,          # absent : défaut de la catégorie, sinon True
+    vol.Optional("severity"): vol.In(SEVERITIES),            # absent : défaut de la catégorie, sinon « blocking »
+    vol.Optional("category", default=""): ID,
     vol.Optional("notify_at_end", default=False): cv.boolean,
     vol.Optional("max_minutes"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_DURATION_MINUTES)),
 }
@@ -55,14 +56,23 @@ def _end(data: dict, base: datetime) -> datetime | None:
     return data.get("end")
 
 
+def _defaults(manager: MaintenanceManager, d: dict) -> tuple[bool, str]:
+    """Pause et gravité : ce qui est donné explicitement, sinon les réglages de la catégorie, sinon les valeurs d'origine."""
+    cat = manager.category_defaults(d["category"]) or {}
+    pause = d["pause_automations"] if "pause_automations" in d else cat.get("default_pause", True)
+    return pause, d["severity"] if "severity" in d else cat.get("default_severity", "blocking")
+
+
 def async_register(hass: HomeAssistant) -> None:
     async def _start(call: ServiceCall) -> None:
         _manager(hass).check_not_in_hook(call.context)
         d = call.data
+        pause, severity = _defaults(_manager(hass), d)
         await _manager(hass).async_start_now(
             end=_end(d, dt_util.utcnow()),
-            reason=d["reason"], pages=d["pages"], pause=d["pause_automations"],
-            by="service", max_minutes=d.get("max_minutes"), severity=d["severity"], notify_end=d["notify_at_end"],
+            reason=d["reason"], pages=d["pages"], pause=pause,
+            by="service", max_minutes=d.get("max_minutes"), severity=severity, notify_end=d["notify_at_end"],
+            category=d["category"],
         )
 
     async def _stop(call: ServiceCall) -> None:
@@ -73,10 +83,12 @@ def async_register(hass: HomeAssistant) -> None:
         _manager(hass).check_not_in_hook(call.context)
         d = call.data
         start = dt_util.as_utc(d["start"])
+        pause, severity = _defaults(_manager(hass), d)
         await _manager(hass).async_add_window(
             start=start, end=_end(d, start),
-            reason=d["reason"], pages=d["pages"], pause=d["pause_automations"],
-            repeat=d["repeat"], max_minutes=d.get("max_minutes"), severity=d["severity"], notify_end=d["notify_at_end"],
+            reason=d["reason"], pages=d["pages"], pause=pause,
+            repeat=d["repeat"], max_minutes=d.get("max_minutes"), severity=severity, notify_end=d["notify_at_end"],
+            category=d["category"],
         )
 
     async def _cancel(call: ServiceCall) -> None:

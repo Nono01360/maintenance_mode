@@ -87,6 +87,7 @@ async def ws_preview(hass, connection, msg, manager) -> dict[str, Any]:
         vol.Optional("pause_automations", default=True): cv.boolean,
         vol.Optional("severity", default="blocking"): vol.In(SEVERITIES),
         vol.Optional("notify_end", default=False): cv.boolean,
+        vol.Optional("category", default=""): ID,
         vol.Optional("max_minutes"): MAX_MINUTES,
         vol.Optional("override_blackout", default=False): cv.boolean,
         vol.Optional("confirm", default=False): cv.boolean,
@@ -104,7 +105,7 @@ async def ws_start(hass, connection, msg, manager) -> dict[str, Any]:
         override_blackout=_override(connection, msg),
         confirmed=msg["confirm"],
         severity=msg["severity"],
-        notify_end=msg["notify_end"],
+        notify_end=msg["notify_end"], category=msg["category"],
     )
     return manager.state_for(connection.user)
 
@@ -133,12 +134,14 @@ async def ws_stop(hass, connection, msg, manager) -> dict[str, Any]:
         vol.Optional("reason", default=""): TEXT,
         vol.Optional("pages", default=[]): PAGES,
         vol.Optional("severity"): vol.In(SEVERITIES),
+        vol.Optional("category"): ID,
     }
 )
 @_command("control")
 async def ws_update_current(hass, connection, msg, manager) -> dict[str, Any]:
     await manager.async_update_current(
-        end=msg.get("end"), reason=msg["reason"], pages=msg["pages"], severity=msg.get("severity")
+        end=msg.get("end"), reason=msg["reason"], pages=msg["pages"], severity=msg.get("severity"),
+        category=msg.get("category"),
     )
     return manager.state_for(connection.user)
 
@@ -157,7 +160,8 @@ _WINDOW_FIELDS = {
     vol.Optional("pages", default=[]): PAGES,
     vol.Optional("pause_automations", default=True): cv.boolean,
     vol.Optional("severity", default="blocking"): vol.In(SEVERITIES),
-        vol.Optional("notify_end", default=False): cv.boolean,
+    vol.Optional("notify_end", default=False): cv.boolean,
+    vol.Optional("category", default=""): ID,
     vol.Optional("repeat", default="none"): vol.In(REPEATS),
     vol.Optional("max_minutes"): MAX_MINUTES,
     vol.Optional("override_blackout", default=False): cv.boolean,
@@ -181,7 +185,7 @@ async def ws_add_window(hass, connection, msg, manager) -> dict[str, Any]:
         override_blackout=_override(connection, msg),
         confirmed=msg["confirm"],
         severity=msg["severity"],
-        notify_end=msg["notify_end"],
+        notify_end=msg["notify_end"], category=msg["category"],
     )
     return manager.state_for(connection.user)
 
@@ -207,7 +211,7 @@ async def ws_update_window(hass, connection, msg, manager) -> dict[str, Any]:
         override_blackout=_override(connection, msg),
         confirmed=msg["confirm"],
         severity=msg["severity"],
-        notify_end=msg["notify_end"],
+        notify_end=msg["notify_end"], category=msg["category"],
     )
     return manager.state_for(connection.user)
 

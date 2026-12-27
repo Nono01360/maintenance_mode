@@ -61,6 +61,11 @@ LEGACY_WARN_MINUTES = "warn_minutes"
 # Gravité d'une maintenance (10.5) : information et avertissement ne bloquent personne, seul « blocking » affiche la page de maintenance
 SEVERITIES = ("info", "warning", "blocking")
 
+# Catégories colorées (11.3) : la couleur vient TOUJOURS de cette palette fixe, jamais d'une chaîne libre
+CATEGORY_COLORS = ("blue", "green", "orange", "red", "purple", "teal", "pink", "grey")
+MAX_CATEGORIES = 10
+MAX_CATEGORY_NAME = 30
+
 # Répétition des maintenances planifiées
 REPEATS = ("none", "daily", "weekly", "monthly")
 MAX_OCCURRENCES = 200  # garde-fou pour l'affichage calendrier

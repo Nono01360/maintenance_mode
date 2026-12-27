@@ -133,6 +133,7 @@ def default_config() -> dict[str, Any]:
         "notify_texts": {},      # textes personnalisés : {type: {title, message}}
         "end_soon_minutes": DEFAULT_END_SOON_MINUTES,
         "templates": [],
+        "categories": [],        # catégories colorées : [{id, name, color, default_severity, default_pause}] (categories.py)
         "roles": [],             # rôles personnalisés : [{id, name, permissions}]
         "banner_mode": "bar",    # "bar" (bandeau en haut de la page) ou "card"
         "banner_scroll": True,   # défilement du texte s'il dépasse la fenêtre

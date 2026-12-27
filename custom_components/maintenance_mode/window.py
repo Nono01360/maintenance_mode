@@ -98,6 +98,7 @@ class Window:
     capped: bool = False  # la fin a été ramenée à la durée maximale
     notify_end: bool = False  # « me prévenir à la fin » : notification de fin même si ce type est désactivé
     severity: str = "blocking"  # info | warning | blocking (voir SEVERITIES)
+    category: str = ""  # identifiant d'une catégorie (categories.py) ; vide = aucune
     blackout_override: bool = False  # démarrée en dérogeant à une plage interdite (propriétaire)
 
     def as_dict(self, *, public: bool = False) -> dict[str, Any]:
@@ -117,6 +118,7 @@ class Window:
             "severity": self.severity,
             "notify_end": self.notify_end,
             "blackout_override": self.blackout_override,
+            "category": self.category,
         }
         if not public:
             data["started_by"] = self.started_by
@@ -143,6 +145,7 @@ class Window:
             notify_end=bool(data.get("notify_end", False)),
             severity=data.get("severity") if data.get("severity") in SEVERITIES else "blocking",
             blackout_override=bool(data.get("blackout_override", False)),
+            category=str(data.get("category") or "")[:64],
         )
 
     def next_occurrence(self, now: datetime) -> Window:

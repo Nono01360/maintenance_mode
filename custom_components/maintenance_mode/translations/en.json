@@ -108,6 +108,10 @@
           "name": "Severity",
           "description": "Information and warning block nobody (banner only); blocking shows the maintenance page."
         },
+        "category": {
+          "name": "Category",
+          "description": "Name or identifier of a category (Settings › Categories). Without an explicit severity or pause option, its defaults apply."
+        },
         "notify_at_end": {
           "name": "Notify me at the end",
           "description": "Sends the end notification for this maintenance even if that notification type is disabled (at least one notification service or entity is required)."
@@ -157,6 +161,10 @@
         "severity": {
           "name": "Severity",
           "description": "Information and warning block nobody (banner only); blocking shows the maintenance page."
+        },
+        "category": {
+          "name": "Category",
+          "description": "Name or identifier of a category (Settings › Categories). Without an explicit severity or pause option, its defaults apply."
         },
         "notify_at_end": {
           "name": "Notify me at the end",
