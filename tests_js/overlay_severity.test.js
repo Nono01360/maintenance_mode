@@ -30,7 +30,7 @@ const bob = { id: "bob", is_owner: false }, adm = { id: "adm", is_owner: false }
   await run({ severity: "blocking", user: adm }, ({ q }) => ok(!q("maintenance-overlay") && q("maintenance-bar").classList.contains("active"), "bloquante, utilisateur exempté : bandeau orange"));
   await run({ severity: "warning", user: bob }, ({ q }) => {
     ok(!q("maintenance-overlay"), "avertissement : l'utilisateur concerné n'est PAS bloqué");
-    ok(q("maintenance-bar") && q("maintenance-bar").classList.contains("active") && !q("maintenance-bar").classList.contains("info"), "avertissement : bandeau orange pour tout le monde");
+    ok(q("maintenance-bar") && q("maintenance-bar").classList.contains("warn") && !q("maintenance-bar").classList.contains("info"), "avertissement : bandeau orange (classe « warn », non fermable) pour tout le monde");
   });
   await run({ severity: "info", user: bob }, ({ q }) => {
     ok(!q("maintenance-overlay"), "information : l'utilisateur concerné n'est PAS bloqué");

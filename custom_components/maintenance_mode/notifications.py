@@ -111,7 +111,7 @@ class NotificationsMixin:
             return
         self.notified = [*self.notified, key][-200:]
         services, entities = self.config["notify_services"], self.config["notify_entities"]
-        wanted = kind in self.config["notify_kinds"] or (kind == "ended" and window.notify_end)   # « me prévenir à la fin »
+        wanted = kind in self.config["notify_matrix"].get(window.severity, ()) or (kind == "ended" and window.notify_end)   # « me prévenir à la fin »
         if not (services or entities) or not wanted:
             return
         title, message = notification_text(self.hass, kind, window, self.config["notify_texts"].get(kind))

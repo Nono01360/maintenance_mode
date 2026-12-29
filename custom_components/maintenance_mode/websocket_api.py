@@ -68,6 +68,7 @@ async def ws_get_catalog(hass, connection, msg, manager) -> dict[str, Any]:
         vol.Required("type"): "maintenance_mode/preview",
         vol.Optional("pages", default=[]): PAGES,
         vol.Optional("pause_automations", default=True): cv.boolean,
+        vol.Optional("severity", default="blocking"): vol.In(SEVERITIES),
     }
 )
 @_command()
@@ -75,7 +76,7 @@ async def ws_preview(hass, connection, msg, manager) -> dict[str, Any]:
     """Aperçu / test à blanc : aucun effet. Réservé aux rôles qui peuvent démarrer ou planifier."""
     if not manager.perms_for(connection.user) & {"control", "schedule"}:
         raise Unauthorized
-    return await manager.async_preview(pages=msg["pages"], pause=msg["pause_automations"])
+    return await manager.async_preview(pages=msg["pages"], pause=msg["pause_automations"], severity=msg["severity"])
 
 
 @websocket_api.websocket_command(

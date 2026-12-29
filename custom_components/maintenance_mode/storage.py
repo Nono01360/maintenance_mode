@@ -13,6 +13,8 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     DEFAULT_CONFIRM_THRESHOLD,
+    DEFAULT_NOTIFY_MATRIX,
+    SEVERITIES,
     DOMAIN,
     DEFAULT_END_SOON_MINUTES,
     DEFAULT_MESSAGE,
@@ -126,7 +128,8 @@ def default_config() -> dict[str, Any]:
         "message": DEFAULT_MESSAGE,
         "panel_access": {},      # {user_id: rôle}
         "notify_services": [],   # noms de services notify.* (ex. mobile_app_pixel)
-        "notify_kinds": list(NOTIFY_KINDS),
+        "notify_kinds": list(NOTIFY_KINDS),     # types d'avis activés, toutes gravités confondues (= union de la grille)
+        "notify_matrix": {k: list(v) for k, v in DEFAULT_NOTIFY_MATRIX.items()},   # {gravité: types d'avis}
         "notify_entities": [],   # entités notify.* (modernes), via notify.send_message
         "notify_actions": False,   # boutons « Prolonger » / « Terminer » dans les notifications mobiles (notification_actions.py)
         "notify_action_minutes": 30,
@@ -178,6 +181,8 @@ class StorageMixin:
             if data.get("message"):
                 cfg["message"] = data["message"]
         self.config = {**default_config(), **cfg}
+        if data and "notify_matrix" not in cfg:     # installation déjà enregistrée : on ne change pas ses notifications
+            self.config["notify_matrix"] = {s: list(self.config["notify_kinds"]) for s in SEVERITIES}
         self.config["notify_services"] = [
             n for n in self.config["notify_services"] if n not in FORBIDDEN_NOTIFY
         ]

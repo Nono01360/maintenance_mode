@@ -266,7 +266,7 @@ async def test_stored_format(hass, hass_storage):
     assert set(stored["data"]) == {"config", "disabled", "current", "schedule", "history", "notified", "pending", "hook_results", "report", "health"}
     assert stored["data"]["pending"] is None
     assert set(stored["data"]["config"]) == {
-        "automations", "allowed_users", "warn_minutes", "message", "panel_access", "notify_services", "notify_kinds",
+        "automations", "allowed_users", "warn_minutes", "message", "panel_access", "notify_services", "notify_kinds", "notify_matrix",
         "end_soon_minutes", "templates", "categories", "roles", "banner_mode", "banner_scroll", "compat_mode", "max_duration_minutes", "blackouts", "confirm_threshold", "selected_labels", "selected_areas", "excluded_automations", "excluded_labels", "hooks", "notify_entities", "notify_texts", "notify_actions", "notify_action_minutes",
     }
     assert set(stored["data"]["current"]) == {

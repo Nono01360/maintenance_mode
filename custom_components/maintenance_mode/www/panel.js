@@ -162,7 +162,9 @@ const T = {
     texts_hint: "Laisse vide pour garder le texte par défaut. Variables : {reason} motif, {start} début, {end} fin, {minutes} minutes avant le début (préavis) ou la fin (rappel), {pages} pages. Un nom inconnu reste tel quel.",
     texts_title_ph: "Titre (vide = par défaut)", texts_msg_ph: "Message (vide = par défaut)", texts_preview: "Aperçu",
     notify_me_end: "Me prévenir à la fin (même si ce type de notification est désactivé)",
-    sev_label: "Gravité", sev_blocking: "Bloquante (page de maintenance)", sev_warning: "Avertissement (bandeau, rien n'est bloqué)", sev_info: "Information (bandeau, rien n'est bloqué)",
+    sev_label: "Gravité", sev_blocking: "Bloquante (page de maintenance)", sev_warning: "Avertissement (fenêtre « Continuer quand même », rien n'est bloqué)", sev_info: "Information (bandeau discret, rien n'est bloqué)",
+    sev_short_blocking: "Bloquante", sev_short_warning: "Avertissement", sev_short_info: "Information",
+    notify_grid_hint: "Chaque gravité a ses propres notifications. Par défaut, une information n'en envoie aucune et un avertissement ne prévient pas avant la fin. « Me prévenir à la fin » reste prioritaire.",
     sev_hint: "Seule « bloquante » affiche la page de maintenance aux utilisateurs concernés ; les deux autres affichent seulement un bandeau à tout le monde.",
     err_hook_loop: "Cette action est refusée depuis un hook (risque de boucle).", err_hook_aborted: "Démarrage annulé : le hook « {name} » a échoué.",
     s_hooks: "Hooks (scripts et scènes)", e_hook_aborted: "démarrage annulé par un hook",
@@ -309,7 +311,9 @@ const T = {
     texts_hint: "Leave empty to keep the default text. Variables: {reason}, {start}, {end}, {minutes} minutes before the start (notice) or the end (reminder), {pages}. An unknown name is left as is.",
     texts_title_ph: "Title (empty = default)", texts_msg_ph: "Message (empty = default)", texts_preview: "Preview",
     notify_me_end: "Notify me at the end (even if that notification type is disabled)",
-    sev_label: "Severity", sev_blocking: "Blocking (maintenance page)", sev_warning: "Warning (banner, nothing is blocked)", sev_info: "Information (banner, nothing is blocked)",
+    sev_label: "Severity", sev_blocking: "Blocking (maintenance page)", sev_warning: "Warning (\"Continue anyway\" dialog, nothing is blocked)", sev_info: "Information (discreet banner, nothing is blocked)",
+    sev_short_blocking: "Blocking", sev_short_warning: "Warning", sev_short_info: "Information",
+    notify_grid_hint: "Each severity has its own notifications. By default an information sends none and a warning does not remind before the end. \"Notify me at the end\" still takes priority.",
     sev_hint: "Only \"blocking\" shows the maintenance page to affected users; the other two only show a banner to everyone.",
     err_hook_loop: "This action is refused from a hook (loop risk).", err_hook_aborted: "Start cancelled: the hook \"{name}\" failed.",
     s_hooks: "Hooks (scripts and scenes)", e_hook_aborted: "start cancelled by a hook",
@@ -367,6 +371,7 @@ const SETTLE_MS = 300;
 
 const NOTIFY_KINDS = ["pre", "started", "end_soon", "ended"];
 // Palette FIXE des catégories : la couleur affichée vient toujours d'ici, jamais d'une chaîne reçue du serveur
+const SEVERITIES = ["info", "warning", "blocking"];
 const CAT_COLORS = ["blue", "green", "orange", "red", "purple", "teal", "pink", "grey"];
 // Cartes de l'onglet Paramètres : chacune s'enregistre séparément (et ne touche qu'à ses propres réglages)
 const SETTINGS_BLOCKS = {
@@ -377,7 +382,7 @@ const SETTINGS_BLOCKS = {
   hooks: ["hooks"],
   select: ["selected_labels", "selected_areas"],
   users: ["allowed_users"],
-  notify: ["notify_services", "notify_entities", "notify_kinds", "end_soon_minutes", "notify_actions", "notify_action_minutes"],
+  notify: ["notify_services", "notify_entities", "notify_matrix", "end_soon_minutes", "notify_actions", "notify_action_minutes"],
   texts: ["notify_texts"],
   categories: ["categories"],
   banner: ["banner_mode", "banner_scroll"],
@@ -590,7 +595,7 @@ class MaintenanceModePanel extends HTMLElement {
       notify_actions: c.notify_actions,
       notify_action_minutes: c.notify_action_minutes ?? 30,
       notify_texts: Object.fromEntries(NOTIFY_KINDS.map((k) => [k, { title: c.notify_texts?.[k]?.title || "", message: c.notify_texts?.[k]?.message || "" }])),
-      notify_kinds: [...c.notify_kinds],
+      notify_matrix: Object.fromEntries(SEVERITIES.map((s) => [s, [...((c.notify_matrix || {})[s] ?? c.notify_kinds ?? [])]])),
     };
   }
 
@@ -607,7 +612,7 @@ class MaintenanceModePanel extends HTMLElement {
       notify_entities: d.notify_entities,
       ...(d.notify_actions !== undefined ? { notify_actions: !!d.notify_actions, notify_action_minutes: Number(d.notify_action_minutes) || 30 } : {}),   // le serveur ne les envoie qu'aux administrateurs
       notify_texts: Object.fromEntries(NOTIFY_KINDS.map((k) => [k, { title: d.notify_texts[k].title.trim(), message: d.notify_texts[k].message.trim() }])),
-      notify_kinds: d.notify_kinds,
+      notify_matrix: d.notify_matrix,
       banner_mode: d.banner_mode,
       banner_scroll: d.banner_scroll,
       compat_mode: d.compat_mode,
@@ -1273,9 +1278,11 @@ class MaintenanceModePanel extends HTMLElement {
             <input type="checkbox" data-action="toggle-notify-entity" data-entity="${esc(e)}" ${dr.notify_entities.includes(e) ? "checked" : ""}>
             <span class="grow">${esc(e)}</span></label>`).join("") : `<div class="empty">${this._t("no_notify_entity")}</div>`}
         </div>
-        <div class="radio">
-          ${NOTIFY_KINDS.map((k) => `<label><input type="checkbox" data-action="toggle-kind" data-kind="${k}" ${dr.notify_kinds.includes(k) ? "checked" : ""}> ${this._t("k_" + k)}</label>`).join("")}
-        </div>
+        <div class="muted">${this._t("notify_grid_hint")}</div>
+        <table data-role="notify-grid"><tr><td></td>${NOTIFY_KINDS.map((k) => `<td class="muted">${this._t("k_" + k)}</td>`).join("")}</tr>
+          ${SEVERITIES.map((s) => `<tr><td>${this._t("sev_short_" + s)}</td>${NOTIFY_KINDS.map((k) => `<td><input type="checkbox" data-action="toggle-matrix" data-sev="${s}" data-kind="${k}"
+            aria-label="${esc(this._t("sev_short_" + s) + " — " + this._t("k_" + k))}" ${dr.notify_matrix[s].includes(k) ? "checked" : ""}></td>`).join("")}</tr>`).join("")}
+        </table>
         <label class="field">${this._t("end_soon_min")}
           <input type="number" min="1" max="1440" data-field="draft.endsoon" value="${esc(dr.end_soon_minutes)}"></label>
       ${dr.notify_actions === undefined ? "" : `<div data-role="notify-actions" class="col">
@@ -1718,7 +1725,9 @@ async _act(action, target) {
     } else if (action === "cat-pause") {
       this._draft.categories[Number(target.dataset.idx)].default_pause = target.checked; this._markDirty();
     } else if (action === "form-severity") {
-      this._form.severity = target.value;
+      const f = this._form; f.severity = target.value;
+      f.pause = target.value !== "info";           // valeur de départ : une information ne suspend rien ; le choix reste libre
+      this._preview = null; f.needsConfirm = 0; f.confirm = false; this._render(true);
     } else if (action === "form-pause") {
       this._form.pause = target.checked; this._preview = null; this._form.needsConfirm = 0; this._form.confirm = false; this._render(true);
     } else if (action === "toggle-auto") {
@@ -1734,8 +1743,8 @@ async _act(action, target) {
     } else if (action === "toggle-notify") {
       this._toggle(this._draft.notify_services, target.dataset.svc);
       this._markDirty();
-    } else if (action === "toggle-kind") {
-      this._toggle(this._draft.notify_kinds, target.dataset.kind);
+    } else if (action === "toggle-matrix") {
+      this._toggle(this._draft.notify_matrix[target.dataset.sev], target.dataset.kind);
       this._markDirty();
     } else if (action === "save-block") {
       const keys = SETTINGS_BLOCKS[target.dataset.block];
@@ -1773,7 +1782,7 @@ async _act(action, target) {
     } else if (action === "preview-form") {
       const f = this._form;
       try {
-        this._preview = await this._hass.callWS({ type: "maintenance_mode/preview", pages: f.scope === "pages" ? f.pages : [], pause_automations: f.pause });
+        this._preview = await this._hass.callWS({ type: "maintenance_mode/preview", pages: f.scope === "pages" ? f.pages : [], pause_automations: f.pause, severity: f.severity || "blocking" });
         this._error = "";
       } catch (err) { this._preview = null; this._error = this._errText(err); }
       this._render(true);

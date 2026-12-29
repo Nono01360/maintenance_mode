@@ -73,6 +73,10 @@ MAX_OCCURRENCES = 200  # garde-fou pour l'affichage calendrier
 # Notifications push
 NOTIFY_KINDS = ("pre", "started", "end_soon", "ended")
 DEFAULT_END_SOON_MINUTES = 10
+# Notifications par gravité (installations NEUVES) : une information n'en envoie aucune (sauf « me prévenir à la fin »),
+# un avertissement ne prévient pas avant la fin, une maintenance bloquante envoie les quatre. Une installation déjà
+# enregistrée garde son ancien comportement (storage.py : la grille reprend alors `notify_kinds` pour les trois gravités).
+DEFAULT_NOTIFY_MATRIX = {"info": (), "warning": ("pre", "started", "ended"), "blocking": NOTIFY_KINDS}
 
 # Historique / modèles
 MAX_HISTORY = 50

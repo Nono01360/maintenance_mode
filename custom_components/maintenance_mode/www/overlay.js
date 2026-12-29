@@ -28,6 +28,11 @@
       close: "Fermer",
       mainDashboard: "Tableau de bord principal",
       active: "Mode maintenance actif",
+      infoBar: "Information : maintenance en cours",
+      degraded: "Service perturbé : lenteurs ou interruptions possibles",
+      warnTitle: "Service perturbé",
+      warnBody: "Pendant cette maintenance, Home Assistant peut être lent ou s'interrompre. Tu peux continuer, mais à tes risques.",
+      warnContinue: "Continuer quand même",
       open: "Ouvrir le panneau",
     },
     en: {
@@ -46,6 +51,11 @@
       close: "Close",
       mainDashboard: "Main dashboard",
       active: "Maintenance mode active",
+      infoBar: "Information: maintenance in progress",
+      degraded: "Service degraded: slowdowns or interruptions possible",
+      warnTitle: "Service degraded",
+      warnBody: "During this maintenance Home Assistant may be slow or drop out. You can carry on, at your own risk.",
+      warnContinue: "Continue anyway",
       open: "Open the panel",
     },
   };
@@ -186,7 +196,25 @@
       font: 14px/1.4 var(--paper-font-body1_-_font-family, Roboto, sans-serif);
       box-shadow: 0 2px 6px rgba(0,0,0,.25);
     }
-    #${BAR_ID}.active { background: var(--warning-color, #ff9800); color: #1b1b1b; }
+    #${BAR_ID}.active, #${BAR_ID}.warn { background: var(--warning-color, #ff9800); color: #1b1b1b; }
+    #maintenance-warn {
+      position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center;
+      padding: 16px; box-sizing: border-box; overflow-y: auto; background: rgba(0,0,0,.55);
+      color: var(--primary-text-color); font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif);
+    }
+    #maintenance-warn ha-card { width: 100%; max-width: 420px; box-sizing: border-box; margin: auto; padding: 28px 24px; text-align: center; }
+    #maintenance-warn .badge {
+      width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      background: color-mix(in srgb, var(--warning-color, #ff9800) 20%, transparent); color: var(--warning-color, #ff9800);
+    }
+    #maintenance-warn h1 { margin: 0 0 12px; font-size: 22px; font-weight: 400; }
+    #maintenance-warn p { margin: 0 0 8px; font-size: 14px; line-height: 1.5; color: var(--secondary-text-color); white-space: pre-line; overflow-wrap: anywhere; }
+    #maintenance-warn .actions { margin-top: 20px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    #maintenance-warn .btn {
+      height: 40px; padding: 0 20px; border-radius: 20px; cursor: pointer; font: inherit; font-size: 14px; font-weight: 500;
+      border: 1px solid var(--primary-color); background: transparent; color: var(--primary-color);
+    }
+    #maintenance-warn .btn.primary { background: var(--primary-color); color: var(--text-primary-color, #fff); }
     #${BAR_ID}.upcoming, #${BAR_ID}.info { background: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
     #${BAR_ID} .icon { display: flex; flex: none; }
     #${BAR_ID} .viewport { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
@@ -625,7 +653,7 @@
   const renderToast = (st, hass, now) => {
     const w = parseWin(st.attributes.next);
     const warnMs = (Number(st.attributes.warn_minutes) || 15) * 60000;
-    const show = w && w.start && w.start > now && w.start - now <= warnMs && !isDismissed(w);
+    const show = w && w.start && w.start > now && w.start - now <= warnMs && !isDismissed(w) && w.severity !== "info";
     if (!show) { removeToast(); return; }
 
     if (toast && toast.key !== dismissKey(w)) removeToast();
@@ -766,6 +794,7 @@
     r.open.textContent = o.openLabel;
     r.open.style.display = o.canOpen ? "" : "none";
     r.close.setAttribute("aria-label", o.closeLabel);
+    r.close.style.display = o.closable === false ? "none" : "";      // avertissement : le bandeau ne se ferme pas
     if (bar.mode === null || r.viewport.clientWidth !== bar.width || bar.scrollOpt !== o.scroll
         || (changed && bar.mode === "none")) {
       fitBar(o.scroll);
@@ -780,19 +809,21 @@
 
   const renderActiveBar = (st, cur, hass, now, canOpen) => {
     const { lang, tx } = i18n(hass);
-    const parts = [tx.active];
+    const sev = cur.severity === "info" || cur.severity === "warning" ? cur.severity : "blocking";
+    const parts = [sev === "info" ? tx.infoBar : sev === "warning" ? tx.degraded : tx.active];
     if (cur.reason) parts.push(`${tx.reason} ${cur.reason}`);
     if (cur.end) parts.push(`${tx.expectedEnd} ${fmt(cur.end, lang)} · ${rel(Math.max(0, cur.end - now), lang)}`);
     if (cur.pages?.length) parts.push(pagesText(cur.pages, hass, lang, tx));
     // gravité « information » : bandeau bleu (comme un préavis) ; « avertissement » et « bloquante » : bandeau orange
-    renderBar(cur.severity === "info" ? "info" : "active", `active:${cur.id}`, parts.join("  ·  "),
-      { scroll: st.attributes.banner_scroll !== false, canOpen, openLabel: tx.open, closeLabel: tx.close });
+    // information : bandeau bleu, fermable, sans texte défilant ; avertissement : orange et NON fermable ; bloquante (exemptés) : orange, fermable
+    renderBar(sev === "info" ? "info" : sev === "warning" ? "warn" : "active", `active:${cur.id}`, parts.join("  ·  "),
+      { scroll: sev !== "info" && st.attributes.banner_scroll !== false, canOpen, openLabel: tx.open, closeLabel: tx.close, closable: sev !== "warning" });
   };
 
   const renderUpcomingBar = (st, hass, now) => {
     const w = parseWin(st.attributes.next);
     const warnMs = (Number(st.attributes.warn_minutes) || 15) * 60000;
-    if (!(w && w.start && w.start > now && w.start - now <= warnMs)) { removeBar(); return; }
+    if (!(w && w.start && w.start > now && w.start - now <= warnMs) || w.severity === "info") { removeBar(); return; }   // une information n'a pas de préavis
     const { lang, tx } = i18n(hass);
     const parts = [tx.soon, `${tx.starts} ${rel(w.start - now, lang)} (${fmt(w.start, lang)})`];
     if (w.end) parts.push(`${tx.expectedEnd} ${fmt(w.end, lang)}`);
@@ -800,6 +831,50 @@
     if (w.pages?.length) parts.push(pagesText(w.pages, hass, lang, tx));
     renderBar("upcoming", dismissKey(w), parts.join("  ·  "),
       { scroll: st.attributes.banner_scroll !== false, canOpen: false, openLabel: tx.open, closeLabel: tx.close });
+  };
+
+  // ---------- avertissement : fenêtre « Service perturbé » (une fois par maintenance et par session) ----------
+  // Ce n'est PAS un blocage : un « êtes-vous sûr ? ». Seuls les utilisateurs concernés (non exemptés) la voient.
+  const WARN_ID = "maintenance-warn";
+  const WARN_ACK_KEY = "maintenance_mode_warn_ack";
+  let warnDlg = null;
+
+  const warnAcked = (cur) => {
+    try { return sessionStorage.getItem(WARN_ACK_KEY) === cur.id; } catch { return false; }
+  };
+  const removeWarn = () => {
+    warnDlg?.root.remove();
+    warnDlg = null;
+  };
+  const renderWarn = (cur, hass, now) => {
+    const { lang, tx } = i18n(hass);
+    if (warnDlg && warnDlg.id !== cur.id) removeWarn();
+    if (!warnDlg) {
+      ensureStyle();
+      const r = { title: el("h1", { id: "maintenance-warn-title" }), body: el("p"), reason: el("p"), end: el("p") };
+      r.cont = el("button", { class: "btn primary", type: "button" });
+      r.back = el("button", { class: "btn", type: "button", onclick: () => { history.back(); } });
+      r.cont.addEventListener("click", () => {
+        try { sessionStorage.setItem(WARN_ACK_KEY, cur.id); } catch { /* ignore */ }
+        removeWarn();
+      });
+      const root = el("div", { id: WARN_ID, role: "alertdialog", "aria-modal": "true", "aria-labelledby": "maintenance-warn-title" },
+        el("ha-card", {}, el("div", { class: "badge" }, icon("mdi:alert-outline")), r.title, r.body, r.reason, r.end,
+          el("div", { class: "actions" }, r.cont, r.back)));
+      document.body.appendChild(root);
+      warnDlg = { root, r, id: cur.id };
+      r.cont.focus();
+    }
+    const { r } = warnDlg;
+    r.title.textContent = tx.warnTitle;
+    r.body.textContent = tx.warnBody;
+    r.reason.textContent = cur.reason ? `${tx.reason} ${cur.reason}` : "";
+    r.reason.style.display = cur.reason ? "" : "none";
+    r.end.textContent = cur.end ? `${tx.expectedEnd} ${fmt(cur.end, lang)} · ${rel(Math.max(0, cur.end - now), lang)}` : "";
+    r.end.style.display = cur.end ? "" : "none";
+    r.cont.textContent = tx.warnContinue;
+    r.back.textContent = tx.back;
+    r.back.style.display = cur.pages?.length ? "" : "none";     // « Retour » seulement quand seules certaines pages sont concernées
   };
 
   // ---------- droits d'affichage de l'utilisateur courant ----------
@@ -848,7 +923,7 @@
     safe("fuseau horaire", () => { activeTz = tzOf(hass); });
     const st = safe("recherche de l'entité", () => findState(hass));
     if (!st) {
-      safe("nettoyage", () => { removeOverlay(); removeToast(); removeBanner(); removeBar(); });
+      safe("nettoyage", () => { removeOverlay(); removeToast(); removeBanner(); removeBar(); removeWarn(); });
       safe("menu latéral", () => { compat.setPanelHidden(false); syncSidebarPref(hass, false); });
       return false;
     }
@@ -874,10 +949,14 @@
 
     // 1. Le plus important : le blocage
     if (blocked) {
-      safe("nettoyage des notifications", () => { removeToast(); removeBanner(); removeBar(); });
+      safe("nettoyage des notifications", () => { removeToast(); removeBanner(); removeBar(); removeWarn(); });
       safe("page de maintenance", () => renderOverlay(st, cur, hass, now));
     } else {
       safe("retrait de la page de maintenance", removeOverlay);
+      safe("avertissement", () => {
+        if (on && cur && severity === "warning" && !exempt && pageBlocked(cur.pages) && !warnAcked(cur)) renderWarn(cur, hass, now);
+        else removeWarn();
+      });
       safe("notification", () => {
         if (on) {
           removeToast();
@@ -899,7 +978,7 @@
     // 2. Confort : l'entrée du menu latéral pour les utilisateurs sans accès au panneau
     safe("menu latéral", () => { compat.setPanelHidden(panelHidden); syncSidebarPref(hass, panelHidden); });
 
-    return on || !!(overlay || bar || toast || banner) || (panelHidden && compat.sidebarPending());
+    return on || !!(overlay || bar || toast || banner || warnDlg) || (panelHidden && compat.sidebarPending());
   };
 
   // ---------- cadence de la boucle ----------

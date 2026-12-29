@@ -95,7 +95,7 @@ class ProtectionMixin:
             areas.append({"id": area.id, "name": area.name, "automations": members})
         return {"labels": labels, "areas": areas}
 
-    async def async_preview(self, *, pages: list[str], pause: bool) -> dict[str, Any]:
+    async def async_preview(self, *, pages: list[str], pause: bool, severity: str = "blocking") -> dict[str, Any]:
         """Ce qui se passerait si une maintenance démarrait maintenant — SANS aucun effet (test à blanc).
 
         Utilise exactement le calcul du vrai démarrage (`plan_suspension`) : l'aperçu et la réalité ne peuvent pas
@@ -112,7 +112,7 @@ class ProtectionMixin:
             "pages": pages,
             **plan,
             "blocked_users": sorted(u["name"] for u in self.users if u["id"] not in exempt),
-            "notifications": {"services": len(services), "kinds": list(self.config["notify_kinds"]) if services else []},
+            "notifications": {"services": len(services), "kinds": list(self.config["notify_matrix"].get(severity, ())) if services else []},
         }
 
     def _check_confirmation(self, pause: bool, confirmed: bool) -> None:

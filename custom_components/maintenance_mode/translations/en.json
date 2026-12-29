@@ -106,7 +106,7 @@
         },
         "severity": {
           "name": "Severity",
-          "description": "Information and warning block nobody (banner only); blocking shows the maintenance page."
+          "description": "Information: discreet banner, no lead notice and no notification by default. Warning: \"Continue anyway\" dialog, then a banner that cannot be closed. Blocking: maintenance page. None of them changes whether automations are paused."
         },
         "category": {
           "name": "Category",
@@ -160,7 +160,7 @@
         },
         "severity": {
           "name": "Severity",
-          "description": "Information and warning block nobody (banner only); blocking shows the maintenance page."
+          "description": "Information: discreet banner, no lead notice and no notification by default. Warning: \"Continue anyway\" dialog, then a banner that cannot be closed. Blocking: maintenance page. None of them changes whether automations are paused."
         },
         "category": {
           "name": "Category",

@@ -63,6 +63,7 @@ _CONFIG_PERMS = {
     "message": "settings",
     "notify_services": "settings",
     "notify_kinds": "settings",
+    "notify_matrix": "settings",
     "notify_entities": "settings",
     "notify_texts": "settings",
     "notify_actions": "settings",         # + administrateur HA (voir ws_update_config)
@@ -109,6 +110,7 @@ _HOOK = vol.Schema({
         vol.Optional("notify_actions"): cv.boolean,
         vol.Optional("notify_action_minutes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=1440)),
         vol.Optional("notify_kinds"): bounded_list(vol.In(NOTIFY_KINDS), len(NOTIFY_KINDS)),
+        vol.Optional("notify_matrix"): {vol.In(SEVERITIES): bounded_list(vol.In(NOTIFY_KINDS), len(NOTIFY_KINDS))},
         vol.Optional("banner_mode"): vol.In(BANNER_MODES),
         vol.Optional("banner_scroll"): cv.boolean,
         vol.Optional("compat_mode"): cv.boolean,

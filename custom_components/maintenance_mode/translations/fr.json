@@ -106,7 +106,7 @@
         },
         "severity": {
           "name": "Gravité",
-          "description": "Information et avertissement ne bloquent personne (bandeau seulement) ; bloquante affiche la page de maintenance."
+          "description": "Information : bandeau discret, sans préavis ni notification par défaut. Avertissement : fenêtre « Continuer quand même » puis bandeau non fermable. Bloquante : page de maintenance. Aucun des trois ne change la suspension des automatisations."
         },
         "category": {
           "name": "Catégorie",
@@ -160,7 +160,7 @@
         },
         "severity": {
           "name": "Gravité",
-          "description": "Information et avertissement ne bloquent personne (bandeau seulement) ; bloquante affiche la page de maintenance."
+          "description": "Information : bandeau discret, sans préavis ni notification par défaut. Avertissement : fenêtre « Continuer quand même » puis bandeau non fermable. Bloquante : page de maintenance. Aucun des trois ne change la suspension des automatisations."
         },
         "category": {
           "name": "Catégorie",

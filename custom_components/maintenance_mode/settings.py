@@ -11,7 +11,7 @@ from .errors import MaintenanceError
 from .blackout import clean_blackouts
 from .hooks import clean_hooks
 from .notifications import clean_notify_entities, clean_notify_texts
-from .const import MAX_CONFIRM_THRESHOLD, MAX_DURATION_MINUTES, MAX_EXCLUDED_LABELS, BANNER_MODES, DEFAULT_MESSAGE, FORBIDDEN_NOTIFY, NOTIFY_KINDS
+from .const import MAX_CONFIRM_THRESHOLD, MAX_DURATION_MINUTES, MAX_EXCLUDED_LABELS, BANNER_MODES, DEFAULT_MESSAGE, FORBIDDEN_NOTIFY, NOTIFY_KINDS, SEVERITIES
 from .categories import clean_categories
 from .history_tools import MAX_NOTE, clean_note
 from .window import parse_iso
@@ -108,8 +108,13 @@ class SettingsMixin:
                 cfg["notify_action_minutes"] = max(1, min(1440, int(changes["notify_action_minutes"])))
             if "notify_texts" in changes:
                 cfg["notify_texts"] = clean_notify_texts(changes["notify_texts"])
-            if "notify_kinds" in changes:
+            if "notify_kinds" in changes:       # ancienne interface : mêmes types pour toutes les gravités
                 cfg["notify_kinds"] = [k for k in NOTIFY_KINDS if k in changes["notify_kinds"]]
+                cfg["notify_matrix"] = {s: list(cfg["notify_kinds"]) for s in SEVERITIES}
+            if "notify_matrix" in changes:
+                raw = changes["notify_matrix"]
+                cfg["notify_matrix"] = {s: [k for k in NOTIFY_KINDS if k in raw.get(s, ())] for s in SEVERITIES}
+                cfg["notify_kinds"] = [k for k in NOTIFY_KINDS if any(k in v for v in cfg["notify_matrix"].values())]
             if "banner_mode" in changes and changes["banner_mode"] in BANNER_MODES:
                 cfg["banner_mode"] = changes["banner_mode"]
             if "hooks" in changes:

@@ -101,7 +101,7 @@ vue administrateur, les autres la vue utilisateur ; le propriétaire a toujours 
 - **Répétition** : une maintenance peut se répéter chaque jour, semaine ou mois (heure locale conservée malgré
   le changement d'heure). Supprimer l'occurrence suivante arrête la série.
 - **Modèles** : enregistre un motif / des pages / une durée comme modèle et réutilise-le (onglet Paramètres).
-- **Notifications push** (application mobile…) : avant le début, au début, avant la fin, à la fin. Choisis un service
+- **Notifications push** (application mobile…) : avant le début, au début, avant la fin, à la fin, **par gravité** (voir plus bas). Choisis un service
   précis (`notify.mobile_app_…`) : l'alias générique `notify.notify` n'est pas proposé, car son comportement dépend de
   la plateforme qui l'enregistre (aucun, un seul ou tous les appareils).
 - **Historique** des dernières maintenances (qui, quand, comment elles ont fini). Avec l'autorisation `history_delete`, on peut
@@ -166,12 +166,24 @@ vue administrateur, les autres la vue utilisateur ; le propriétaire a toujours 
   Le collecteur d'erreurs n'existe que pendant une maintenance (il est retiré à la fin et au déchargement, et recréé après
   un rechargement ou un redémarrage). Les erreurs de l'intégration elle-même ne sont pas collectées. Dans les diagnostics,
   les messages d'erreur sont masqués.
-- **Gravité** (*Gravité* dans le formulaire, champ `severity` des services et des modèles) : **bloquante** (défaut : page de
-  maintenance pour les utilisateurs concernés, bandeau orange pour les exemptés), **avertissement** (personne n'est bloqué ;
-  bandeau orange affiché à tout le monde) ou **information** (personne n'est bloqué ; bandeau **bleu** avec une icône
-  dédiée). La gravité ne change **pas** la suspension des automatisations : elle dépend de l'option « Suspendre les
-  automatisations ». Une maintenance enregistrée avant la 0.10.2 est bloquante. Comme le reste de l'affichage, c'est un
-  comportement du navigateur, pas une barrière de sécurité.
+- **Gravité** (*Gravité* dans le formulaire, champ `severity` des services et des modèles) : trois niveaux qui diffèrent par ce
+  que vit l'utilisateur, pas seulement par la couleur. Aucun ne change la suspension des automatisations (elle dépend de
+  l'option « Suspendre les automatisations »).
+
+  | | **Information** | **Avertissement** | **Bloquante** (défaut) |
+  |---|---|---|---|
+  | Affichage | bandeau bleu discret, fermable, texte jamais défilant | fenêtre « Service perturbé » avec **Continuer quand même** (une fois par maintenance et par session), puis bandeau orange **non fermable** | page de maintenance pour les utilisateurs concernés ; bandeau orange fermable pour les exemptés |
+  | Préavis (bandeau ou carte avant le début) | aucun | oui | oui |
+  | Notifications push par défaut (installation neuve) | aucune (sauf « Me prévenir à la fin ») | avant le début, début, fin | les quatre |
+  | Suspension proposée au départ dans le formulaire | décochée | cochée | cochée |
+
+  Seuls les utilisateurs **concernés** (non exemptés) reçoivent la fenêtre d'avertissement ; les exemptés voient le bandeau. Avec
+  des pages précises, fenêtre et bandeau n'apparaissent que sur ces pages (et la fenêtre propose « Retour »). La grille des
+  notifications est réglable par gravité dans Paramètres › Notifications ; **une installation déjà enregistrée garde son
+  ancien comportement** (les types d'avis choisis valent pour les trois gravités) tant que tu ne modifies pas la grille.
+  L'aperçu avant démarrage montre les notifications de la gravité choisie. Une maintenance enregistrée avant la 0.10.2 est
+  bloquante. Comme le reste de l'affichage, la fenêtre d'avertissement est un comportement du navigateur (un « êtes-vous
+  sûr ? »), pas une barrière de sécurité : pour empêcher réellement l'accès, utilise le niveau bloquant.
 - **Notifications : entités et textes** (Paramètres → Notifications et Textes des notifications) :
   - en plus des services `notify.mobile_app_…`, on peut choisir des **entités `notify`** modernes (`notify.*`) : le message part
     par `notify.send_message` en un seul appel, vers celles qui existent ;
