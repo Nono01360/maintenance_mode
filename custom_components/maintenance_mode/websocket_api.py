@@ -19,6 +19,7 @@ from .manager import get_manager
 from .ws_common import _command
 from .ws_config import ws_preview_text, ws_update_config
 from .ws_history import COMMANDS as HISTORY_COMMANDS
+from .ws_transfer import COMMANDS as TRANSFER_COMMANDS
 
 DATETIME = vol.Any(None, cv.datetime)
 MAX_MINUTES = vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_DURATION_MINUTES)))
@@ -287,6 +288,7 @@ COMMANDS = (
     ws_update_config,
     ws_preview_text,
     *HISTORY_COMMANDS,
+    *TRANSFER_COMMANDS,
 )
 
 

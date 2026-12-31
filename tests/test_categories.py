@@ -5,7 +5,11 @@ import pytest
 from homeassistant.util import dt as dt_util
 
 from custom_components.maintenance_mode.categories import clean_categories
-from custom_components.maintenance_mode.const import CATEGORY_COLORS, DOMAIN, MAX_CATEGORIES
+from custom_components.maintenance_mode.const import (
+    CATEGORY_COLORS,
+    DOMAIN,
+    MAX_CATEGORIES,
+)
 from custom_components.maintenance_mode.errors import MaintenanceError
 
 from .test_maintenance import _setup

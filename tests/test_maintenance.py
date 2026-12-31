@@ -225,7 +225,7 @@ async def test_ws_subscribe_pushes_updates(hass, hass_ws_client, hass_access_tok
 
 async def test_panel_registered_and_static(hass, hass_client):
     await _setup(hass)
-    assert "maintenance" in hass.data["frontend_panels"]
+    assert "maintenance-mode" in hass.data["frontend_panels"]
     client = await hass_client()
     for path in ("overlay.js", "panel.js", "card.js"):
         resp = await client.get(f"/maintenance_mode_static/{path}")

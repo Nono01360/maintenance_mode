@@ -56,13 +56,16 @@ class CategoriesMixin:
         cid = self._check_category(category)
         return next((c for c in self.config["categories"] if c["id"] == cid), None)
 
-    def _sync_category_refs(self) -> None:
+    def _sync_category_refs(self, cfg: dict[str, Any] | None = None, windows: bool = True) -> None:
         """Après une modification des catégories : les modèles et les maintenances qui pointaient vers une
         catégorie supprimée (ou inconnue) n'en ont plus. L'historique garde l'ancien identifiant (sans effet)."""
-        known = {c["id"] for c in self.config["categories"]}
-        for tpl in self.config["templates"]:
+        cfg = self.config if cfg is None else cfg
+        known = {c["id"] for c in cfg["categories"]}
+        for tpl in cfg["templates"]:
             if tpl.get("category") not in known:
                 tpl["category"] = ""
+        if not windows:          # simulation : les maintenances ne sont pas touchées
+            return
         for w in [*self.schedule, *([self.current] if self.current else [])]:
             if w.category not in known:
                 w.category = ""

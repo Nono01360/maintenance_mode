@@ -23,6 +23,7 @@ from .const import (
     LEGACY_ALLOWED_USERS,
     LEGACY_AUTOMATIONS,
     LEGACY_WARN_MINUTES,
+    MAX_AUDIT,
     MAX_HISTORY,
     NOTIFY_KINDS,
 )
@@ -94,7 +95,7 @@ def check_data(raw: Any) -> tuple[dict[str, Any], list[str]]:
 
     if "config" in data and not isinstance(data["config"], dict):
         bad("config")
-    for key in ("disabled", "history", "notified", "schedule"):
+    for key in ("disabled", "history", "notified", "schedule", "audit"):
         if key in data and not isinstance(data[key], list):
             bad(key)
     if data.get("current") is not None and "current" in data and not isinstance(data["current"], dict):
@@ -191,6 +192,7 @@ class StorageMixin:
         for item in self.history:
             item.setdefault("hid", uuid.uuid4().hex[:8])   # filet de sécurité : toute entrée a un identifiant
         self.notified = list(data.get("notified", []))[-200:]
+        self.audit = [e for e in data.get("audit") or [] if isinstance(e, dict)][-MAX_AUDIT:]
         self.pending = data.get("pending")
         self.health = data["health"] if isinstance(data.get("health"), dict) else {}
         self.report = data["report"] if isinstance(data.get("report"), dict) else {}
@@ -234,6 +236,7 @@ class StorageMixin:
             "schedule": [w.as_dict() for w in self.schedule],
             "history": self.history,
             "notified": self.notified,
+            "audit": self.audit,
             "pending": self.pending,
             "health": dict(self.health),
             "report": {**self.report, "baseline": list(self.report.get("baseline", [])),

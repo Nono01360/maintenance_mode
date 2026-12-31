@@ -96,38 +96,39 @@ _HOOK = vol.Schema({
 })
 
 
-@websocket_api.websocket_command(
-    {
-        vol.Required("type"): "maintenance_mode/update_config",
-        vol.Optional("automations"): bounded_list(vol.All(cv.string, vol.Length(max=255)), MAX_ENTITIES),
-        vol.Optional("allowed_users"): bounded_list(ID, MAX_USERS),
-        vol.Optional("warn_minutes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=1440)),
-        vol.Optional("end_soon_minutes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=1440)),
-        vol.Optional("message"): TEXT,
-        vol.Optional("notify_services"): bounded_list(vol.All(cv.string, vol.Length(max=100)), MAX_LIST),
-        vol.Optional("notify_entities"): bounded_list(vol.All(cv.string, vol.Length(max=100)), MAX_NOTIFY_ENTITIES),
-        vol.Optional("notify_texts"): {vol.In(NOTIFY_KINDS): {vol.Optional("title", default=""): vol.All(cv.string, vol.Length(max=MAX_NOTIFY_TITLE)), vol.Optional("message", default=""): vol.All(cv.string, vol.Length(max=MAX_NOTIFY_MESSAGE))}},
-        vol.Optional("notify_actions"): cv.boolean,
-        vol.Optional("notify_action_minutes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=1440)),
-        vol.Optional("notify_kinds"): bounded_list(vol.In(NOTIFY_KINDS), len(NOTIFY_KINDS)),
-        vol.Optional("notify_matrix"): {vol.In(SEVERITIES): bounded_list(vol.In(NOTIFY_KINDS), len(NOTIFY_KINDS))},
-        vol.Optional("banner_mode"): vol.In(BANNER_MODES),
-        vol.Optional("banner_scroll"): cv.boolean,
-        vol.Optional("compat_mode"): cv.boolean,
-        vol.Optional("hooks"): bounded_list(_HOOK, MAX_HOOKS),
-        vol.Optional("confirm_threshold"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_CONFIRM_THRESHOLD)),
-        vol.Optional("blackouts"): bounded_list(_BLACKOUT, MAX_LIST),
-        vol.Optional("max_duration_minutes"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_DURATION_MINUTES)),
-        vol.Optional("selected_labels"): bounded_list(ID, MAX_LIST),
-        vol.Optional("selected_areas"): bounded_list(ID, MAX_LIST),
-        vol.Optional("excluded_automations"): bounded_list(vol.All(cv.string, vol.Length(max=255)), MAX_ENTITIES),
-        vol.Optional("excluded_labels"): bounded_list(ID, MAX_LIST),
-        vol.Optional("categories"): bounded_list(_CATEGORY, MAX_CATEGORIES),
-        vol.Optional("templates"): bounded_list(_TEMPLATE, MAX_LIST),
-        vol.Optional("roles"): bounded_list(_ROLE, MAX_LIST),
-        vol.Optional("panel_access"): vol.All({ID: ID}, vol.Length(max=MAX_USERS)),
-    }
-)
+# Tous les réglages modifiables (« update_config ») ; le MÊME schéma valide un fichier d'import (ws_transfer.py).
+CONFIG_FIELDS = {
+    vol.Optional("automations"): bounded_list(vol.All(cv.string, vol.Length(max=255)), MAX_ENTITIES),
+    vol.Optional("allowed_users"): bounded_list(ID, MAX_USERS),
+    vol.Optional("warn_minutes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=1440)),
+    vol.Optional("end_soon_minutes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=1440)),
+    vol.Optional("message"): TEXT,
+    vol.Optional("notify_services"): bounded_list(vol.All(cv.string, vol.Length(max=100)), MAX_LIST),
+    vol.Optional("notify_entities"): bounded_list(vol.All(cv.string, vol.Length(max=100)), MAX_NOTIFY_ENTITIES),
+    vol.Optional("notify_texts"): {vol.In(NOTIFY_KINDS): {vol.Optional("title", default=""): vol.All(cv.string, vol.Length(max=MAX_NOTIFY_TITLE)), vol.Optional("message", default=""): vol.All(cv.string, vol.Length(max=MAX_NOTIFY_MESSAGE))}},
+    vol.Optional("notify_actions"): cv.boolean,
+    vol.Optional("notify_action_minutes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=1440)),
+    vol.Optional("notify_kinds"): bounded_list(vol.In(NOTIFY_KINDS), len(NOTIFY_KINDS)),
+    vol.Optional("notify_matrix"): {vol.In(SEVERITIES): bounded_list(vol.In(NOTIFY_KINDS), len(NOTIFY_KINDS))},
+    vol.Optional("banner_mode"): vol.In(BANNER_MODES),
+    vol.Optional("banner_scroll"): cv.boolean,
+    vol.Optional("compat_mode"): cv.boolean,
+    vol.Optional("hooks"): bounded_list(_HOOK, MAX_HOOKS),
+    vol.Optional("confirm_threshold"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_CONFIRM_THRESHOLD)),
+    vol.Optional("blackouts"): bounded_list(_BLACKOUT, MAX_LIST),
+    vol.Optional("max_duration_minutes"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_DURATION_MINUTES)),
+    vol.Optional("selected_labels"): bounded_list(ID, MAX_LIST),
+    vol.Optional("selected_areas"): bounded_list(ID, MAX_LIST),
+    vol.Optional("excluded_automations"): bounded_list(vol.All(cv.string, vol.Length(max=255)), MAX_ENTITIES),
+    vol.Optional("excluded_labels"): bounded_list(ID, MAX_LIST),
+    vol.Optional("categories"): bounded_list(_CATEGORY, MAX_CATEGORIES),
+    vol.Optional("templates"): bounded_list(_TEMPLATE, MAX_LIST),
+    vol.Optional("roles"): bounded_list(_ROLE, MAX_LIST),
+    vol.Optional("panel_access"): vol.All({ID: ID}, vol.Length(max=MAX_USERS)),
+}
+
+
+@websocket_api.websocket_command({vol.Required("type"): "maintenance_mode/update_config", **CONFIG_FIELDS})
 @_command()
 async def ws_update_config(hass, connection, msg, manager) -> dict[str, Any]:
     changes = {k: v for k, v in msg.items() if k not in ("id", "type")}
@@ -137,7 +138,7 @@ async def ws_update_config(hass, connection, msg, manager) -> dict[str, Any]:
     if {"hooks", "notify_actions", "notify_action_minutes"} & changes.keys() and not connection.user.is_admin:       # exécuter des scripts : réservé aux administrateurs HA
         raise Unauthorized
     manager.check_config_rate()
-    await manager.async_update_config(changes, actor_perms=perms)
+    await manager.async_update_config(changes, actor_perms=perms, by=connection.user.name or connection.user.id)
     return manager.state_for(connection.user)
 
 

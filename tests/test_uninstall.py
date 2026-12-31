@@ -23,7 +23,7 @@ async def test_removal_during_maintenance_restores_automations(hass, hass_storag
     assert _state(hass, "automation.a1") == "on", "ce que NOUS avons suspendu est réactivé"
     assert _state(hass, "automation.a2") == "off", "ce que l'utilisateur avait coupé lui-même reste coupé"
     assert _key(entry) not in hass_storage, "le fichier de stockage est supprimé"
-    assert "maintenance" not in hass.data["frontend_panels"], "le panneau est retiré"
+    assert "maintenance-mode" not in hass.data["frontend_panels"], "le panneau est retiré"
     assert hass.states.get("switch.mode_maintenance") is None
 
 

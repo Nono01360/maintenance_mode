@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import uuid
 from typing import Any
 
@@ -24,6 +25,9 @@ _SETTINGS_KEYS = (
     "notify_services", "notify_kinds", "notify_matrix", "notify_entities", "notify_texts", "banner_mode", "banner_scroll", "compat_mode", "max_duration_minutes", "blackouts", "confirm_threshold",
     "selected_labels", "selected_areas", "excluded_automations", "excluded_labels", "categories",
 )
+
+
+SAFE_ID = re.compile(r"[A-Za-z0-9_-]{1,32}")
 
 
 class AccessMixin:
@@ -148,13 +152,19 @@ class AccessMixin:
             data["disabled_count"] = len(self.disabled)
             if self.progress:
                 data["progress"] = dict(self.progress)
+        if "access" in perms:
+            data["audit"] = self.audit_view()      # journal d'audit : qui a touché aux réglages sensibles
         if "history" in perms:
             data["history"] = [enrich(h) for h in reversed(self.history)][:20]
             data["availability"] = availability(self.history, self.current, dt_util.utcnow())
         return data
 
-    def _clean_roles(self, raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    def _clean_roles(self, raw: list[dict[str, Any]], restore: bool = False) -> list[dict[str, Any]]:
+        """`restore` (import de configuration) : un identifiant bien formé est CONSERVÉ même s'il est inconnu ici, sinon
+        les affectations (panel_access) de la sauvegarde se perdraient."""
         existing = {r["id"] for r in self.config["roles"]}
+        if restore:
+            existing |= {str(r.get("id") or "") for r in raw if SAFE_ID.fullmatch(str(r.get("id") or ""))}
         out: list[dict[str, Any]] = []
         used: set[str] = set()
         for r in raw[:MAX_ROLES]:

@@ -2,9 +2,16 @@
 from datetime import timedelta
 
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import async_fire_time_changed, async_mock_service
+from pytest_homeassistant_custom_component.common import (
+    async_fire_time_changed,
+    async_mock_service,
+)
 
-from custom_components.maintenance_mode.const import DEFAULT_NOTIFY_MATRIX, DOMAIN, NOTIFY_KINDS
+from custom_components.maintenance_mode.const import (
+    DEFAULT_NOTIFY_MATRIX,
+    DOMAIN,
+    NOTIFY_KINDS,
+)
 
 from .test_maintenance import _setup
 from .test_roles import _ws_call

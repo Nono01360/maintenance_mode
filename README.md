@@ -9,7 +9,7 @@ dédié dans la barre latérale, avec une **vue administrateur** et une **vue ut
 1. Dans HACS : **⋮ → Dépôts personnalisés**, colle l'adresse de ce dépôt GitHub, catégorie **Intégration**.
 2. Installe **Mode maintenance**, puis redémarre Home Assistant.
 3. **Paramètres → Appareils et services → Ajouter une intégration → Mode maintenance**.
-4. Ouvre le panneau **Maintenance** dans la barre latérale.
+4. Ouvre le panneau **Maintenance** dans la barre latérale (adresse `/maintenance-mode`).
 
 Les mises à jour apparaissent ensuite dans HACS à chaque nouvelle *release* du dépôt.
 
@@ -126,6 +126,19 @@ vue administrateur, les autres la vue utilisateur ; le propriétaire a toujours 
   `severity` ni `pause_automations` explicites, ce sont les réglages de la catégorie qui s'appliquent, sinon les valeurs
   d'origine (`blocking`, `true`). Supprimer une catégorie la retire des modèles et des maintenances qui l'utilisaient ;
   les entrées de l'historique ne sont pas modifiées (leur pastille disparaît).
+- **Export / import de la configuration** (Paramètres, carte du bas ; **administrateurs de Home Assistant** ayant les droits
+  `settings`, `templates` et `access`). L'export écrit un fichier JSON `{format, exported_at, integration_version, config}` avec
+  les réglages (pas l'historique ni le planning). Un import est **vérifié en entier avant toute écriture** : clé inconnue,
+  mauvais type, valeur hors bornes, `format` absent, non entier ou nul : refusé (`import_invalid`) ; `format` plus récent que
+  celui connu (1) : refusé (`import_too_new`). Le panneau commence par une **simulation** qui liste les réglages qui changeraient
+  et te laisse confirmer ; en cas d'erreur, **rien n'est modifié** (la modification de réglages est « tout ou rien »). Les
+  utilisateurs inconnus de l'installation sont ignorés (et comptés) ; les identifiants de rôles, catégories et modèles sont
+  **conservés**, pour que les affectations d'accès et les renvois d'un modèle vers sa catégorie survivent. Comme pour toute
+  modification de réglages, tu ne peux pas accorder par un import des droits que tu n'as pas toi-même.
+- **Journal d'audit** (onglet Accès, autorisation `access`) : les 100 dernières actions sur les réglages **sensibles**
+  (`hooks`, `roles`, `panel_access`, `allowed_users`, `notify_actions`, `notify_action_minutes`, `notify_services`,
+  `notify_entities`) : qui, quand, type (modification, export, import) et les **noms** des réglages concernés, **jamais leurs
+  valeurs**. Les modifications de réglages ordinaires (message, préavis…) ne sont pas journalisées ; une simulation d'import non plus.
 - **Bandeau** « Mode maintenance actif » pour les utilisateurs non bloqués, avec lien vers le panneau. Deux
   affichages au choix (Paramètres → Notification dans l'interface) : un **bandeau pleine largeur en haut de toute la
   page** (l'interface Home Assistant est repoussée vers le bas) ou une petite carte. Si le texte dépasse la fenêtre, il
@@ -369,6 +382,7 @@ Pense à remplacer `VOTRE_PSEUDO` dans `manifest.json` par ton nom d'utilisateur
 | Une automatisation est active pendant une maintenance | Elle n'était peut-être pas dans la sélection, ou a été créée après le démarrage de la maintenance (l'instantané est pris au démarrage). Après un redémarrage ou un rechargement, les automatisations suspendues sont remises en pause. |
 | Les dates sont décalées | Le formulaire suit le fuseau de ton profil (*Profil → Fuseau horaire*) : navigateur ou serveur. Le fuseau utilisé est affiché sous les champs. |
 | Pas de notification push | Vérifie que le service existe dans *Outils de développement → Actions* (`notify.mobile_app_…`). L'alias générique `notify.notify` n'est pas proposé. Les moments activés sont réglables dans l'onglet Paramètres. |
+| Le panneau ne s'ouvre plus à `/maintenance` | Depuis la 0.11.4 le panneau est à **`/maintenance-mode`** : l'adresse `/maintenance` est utilisée par Home Assistant lui-même pour un tableau de bord par défaut et n'est plus touchée par l'intégration. Mets à jour ton favori. Si ton entrée de menu « Maintenance » (celle de Home Assistant) avait été masquée par une ancienne version parce que tu avais le rôle « Aucun accès », elle est réaffichée à la première ouverture de Home Assistant après la mise à jour. |
 | Une maintenance répétée « saute » un mois | Elle retombe sur le dernier jour d'un mois plus court (31 → 28 février) puis retrouve le jour d'origine. |
 | Une maintenance répétée tombe pendant le passage à l'heure d'été | Si l'heure de début n'existe pas ce jour-là (par exemple 02:30 le dernier dimanche de mars en Europe), l'occurrence démarre à l'instant correspondant le plus proche et garde sa **durée réelle** ; elle n'est jamais ignorée. Au retour à l'heure d'hiver, l'heure ambiguë prend sa première occurrence. |
 | L'horloge du serveur a reculé pendant une maintenance | Rien n'est terminé ni redémarré en double : la maintenance en cours continue, les notifications déjà envoyées ne sont pas renvoyées, la fin se fait à l'échéance. Le bilan indique une durée d'au moins 0. |

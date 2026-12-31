@@ -115,6 +115,15 @@ const T = {
     cat_default_sev: "Gravité par défaut", cat_default_pause: "Suspendre les automatisations par défaut",
     cat_color_blue: "Bleu", cat_color_green: "Vert", cat_color_orange: "Orange", cat_color_red: "Rouge", cat_color_purple: "Violet", cat_color_teal: "Turquoise", cat_color_pink: "Rose", cat_color_grey: "Gris",
     err_category_invalid: "Catégorie inconnue.",
+    s_transfer: "Export / import de la configuration",
+    tr_hint: "Exporte les réglages (pas l'historique ni le planning) dans un fichier JSON, ou importe un fichier : il est d'abord vérifié en entier et tu vois les réglages qui changeraient avant de confirmer. Les utilisateurs inconnus sont ignorés. Réservé aux administrateurs de Home Assistant.",
+    tr_export: "Exporter la configuration", tr_import: "Importer un fichier…",
+    tr_preview_title: "Réglages qui changeraient", tr_none: "Aucun changement : ce fichier correspond déjà à la configuration actuelle.",
+    tr_ignored: "{n} utilisateur(s) inconnu(s) ignoré(s).", tr_apply: "Appliquer l'import", tr_done: "Import appliqué : {n} réglage(s) modifié(s).",
+    tr_too_big: "Fichier trop gros (1 Mo au plus).", tr_not_json: "Ce fichier n'est pas un export JSON valide.",
+    audit_title: "Journal d'audit", audit_hint: "Les 100 dernières actions sur les réglages sensibles (droits, scripts, notifications, exemptions) : qui, quand et quels réglages (les noms, jamais les valeurs), ainsi que les exports et les imports.",
+    audit_empty: "Aucune entrée pour le moment.", audit_config: "réglages modifiés", audit_export: "export de la configuration", audit_import: "import de la configuration",
+    err_import_invalid: "Fichier d'import invalide : {detail}", err_import_too_new: "Ce fichier vient d'une version plus récente (format {format}, pris en charge : {supported}).",
     h_clear: "Tout effacer", h_clear_confirm: "Confirmer l'effacement ?",
     h_search: "Rechercher dans l'historique…", h_export_csv: "Exporter en CSV", h_export_json: "Exporter en JSON",
     h_planned_actual: "Prévu {planned} · réel {actual}", h_actual: "Durée réelle {actual}",
@@ -264,6 +273,15 @@ const T = {
     cat_default_sev: "Default severity", cat_default_pause: "Pause automations by default",
     cat_color_blue: "Blue", cat_color_green: "Green", cat_color_orange: "Orange", cat_color_red: "Red", cat_color_purple: "Purple", cat_color_teal: "Teal", cat_color_pink: "Pink", cat_color_grey: "Grey",
     err_category_invalid: "Unknown category.",
+    s_transfer: "Export / import configuration",
+    tr_hint: "Exports the settings (not the history or the schedule) to a JSON file, or imports a file: it is fully checked first and you see which settings would change before confirming. Unknown users are ignored. Home Assistant administrators only.",
+    tr_export: "Export configuration", tr_import: "Import a file…",
+    tr_preview_title: "Settings that would change", tr_none: "No change: this file already matches the current configuration.",
+    tr_ignored: "{n} unknown user(s) ignored.", tr_apply: "Apply the import", tr_done: "Import applied: {n} setting(s) changed.",
+    tr_too_big: "File too large (1 MB at most).", tr_not_json: "This file is not a valid JSON export.",
+    audit_title: "Audit log", audit_hint: "The last 100 actions on sensitive settings (rights, scripts, notifications, exemptions): who, when and which settings (names only, never values), plus exports and imports.",
+    audit_empty: "No entry yet.", audit_config: "settings changed", audit_export: "configuration export", audit_import: "configuration import",
+    err_import_invalid: "Invalid import file: {detail}", err_import_too_new: "This file comes from a newer version (format {format}, supported: {supported}).",
     h_clear: "Clear all", h_clear_confirm: "Confirm clearing?",
     h_search: "Search history…", h_export_csv: "Export as CSV", h_export_json: "Export as JSON",
     h_planned_actual: "Planned {planned} · actual {actual}", h_actual: "Actual duration {actual}",
@@ -975,14 +993,23 @@ class MaintenanceModePanel extends HTMLElement {
   }
 
   // Export : le serveur fabrique le fichier (CSV protégé contre l'injection de formule), le navigateur le télécharge.
+  _downloadFile(filename, content, mime) {
+    const url = URL.createObjectURL(new Blob([content], { type: mime }));
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    this.shadowRoot.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  _readFile(file) {
+    if (file.text) return file.text();
+    return new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsText(file); });
+  }
+
   async _exportHistory(format) {
     try {
       const res = await this._hass.callWS({ type: "maintenance_mode/export_history", format });
-      const url = URL.createObjectURL(new Blob([res.content], { type: format === "csv" ? "text/csv;charset=utf-8" : "application/json" }));
-      const a = document.createElement("a");
-      a.href = url; a.download = res.filename;
-      this.shadowRoot.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      this._downloadFile(res.filename, res.content, format === "csv" ? "text/csv;charset=utf-8" : "application/json");
     } catch (err) {
       this._error = this._t("h_export_failed", { err: err?.message || String(err) });
       this._render(true);
@@ -1158,7 +1185,7 @@ class MaintenanceModePanel extends HTMLElement {
   // ----- onglet « Paramètres » -----
   _settingsHtml() {
     return (this._can("settings") ? this._settingsMainHtml() : "") +
-      (this._can("templates") ? this._templatesHtml() : "");
+      (this._can("templates") ? this._templatesHtml() : "") + this._transferHtml();
   }
 
   _settingsMainHtml() {
@@ -1382,6 +1409,48 @@ class MaintenanceModePanel extends HTMLElement {
       ${this._blockActions("categories")}</div></ha-card>`;
   }
 
+  // ----- export / import de la configuration (administrateurs HA, avec les droits sur tous les réglages) -----
+  _canTransfer() {
+    return !!this._hass?.user?.is_admin && ["settings", "templates", "access"].every((p) => this._can(p));
+  }
+
+  _transferHtml() {
+    if (!this._canTransfer()) return "";
+    const imp = this._import;
+    let body = "";
+    if (imp) {
+      const p = imp.preview;
+      body = `<div data-role="import-preview"><h3>${this._t("tr_preview_title")}</h3>
+        ${p.changes.length ? `<div class="chips">${p.changes.map((k) => `<span class="chip" data-role="import-change">${esc(k)}</span>`).join("")}</div>` : `<div class="muted">${this._t("tr_none")}</div>`}
+        ${p.ignored_users ? `<div class="muted" style="margin-top:6px">${this._t("tr_ignored", { n: p.ignored_users })}</div>` : ""}
+        <div class="actions"><button class="btn primary sm" data-action="import-apply" ${p.changes.length ? "" : "disabled"}>${this._t("tr_apply")}</button>
+          <button class="btn sm" data-action="import-cancel">${this._t("cancel")}</button></div></div>`;
+    } else if (this._importDone) {
+      body = `<div class="muted" data-role="import-done">${this._t("tr_done", { n: this._importDone.changes.length })}</div>`;
+    }
+    return `<ha-card class="card" data-card="transfer"><div class="col">
+      <div><h2>${this._t("s_transfer")}</h2><div class="muted">${this._t("tr_hint")}</div></div>
+      <div class="row"><button class="btn sm" data-action="export-config">${this._t("tr_export")}</button>
+        <label class="btn sm" style="display:inline-flex;align-items:center;cursor:pointer">${this._t("tr_import")}
+          <input type="file" accept=".json,application/json" data-action="import-file" hidden></label></div>
+      ${body}</div></ha-card>`;
+  }
+
+  _auditHtml() {
+    const audit = this._data.audit;
+    if (!audit) return "";
+    const kinds = { config: "audit_config", export: "audit_export", import: "audit_import" };
+    return `<ha-card class="card" data-card="audit"><div class="col">
+      <div><h2>${this._t("audit_title")}</h2><div class="muted">${this._t("audit_hint")}</div></div>
+      ${audit.length ? audit.map((e) => `<div class="item" data-role="audit-entry">
+        <div class="badge"><ha-icon icon="mdi:shield-account-outline"></ha-icon></div>
+        <div class="grow"><h3>${this._fmt(e.at)}</h3>
+          <div class="muted">${esc(e.by)} · ${kinds[e.kind] ? this._t(kinds[e.kind]) : esc(e.kind)}</div>
+          ${(e.settings || []).length ? `<div class="chips">${e.settings.map((s) => `<span class="chip">${esc(s)}</span>`).join("")}</div>` : ""}</div></div>`).join("")
+        : `<div class="muted">${this._t("audit_empty")}</div>`}
+    </div></ha-card>`;
+  }
+
   _templatesHtml() {
     const tpls = this._data.config?.templates || [];
     return `
@@ -1454,7 +1523,7 @@ class MaintenanceModePanel extends HTMLElement {
                 ${o.allowed || (u.explicit && u.role === o.id) ? "" : "disabled"}>${esc(o.name)}${o.allowed ? "" : " ⛔"}</option>`).join("")}
             </select>`}</td></tr>`).join("")}</table>
     </div></ha-card>`;
-    return rolesCard + usersCard;
+    return rolesCard + usersCard + this._auditHtml();
   }
 
   // ---------- événements ----------
@@ -1643,6 +1712,34 @@ async _act(action, target) {
         this._confirm = key;
         this._render(true);
       }
+    } else if (action === "export-config") {
+      try {
+        const res = await this._hass.callWS({ type: "maintenance_mode/export_config" });
+        this._downloadFile(res.filename, res.content, "application/json");
+      } catch (err) { this._error = this._errText(err); this._render(true); }
+    } else if (action === "import-file") {
+      const file = target.files && target.files[0];
+      if (!file) return;
+      this._import = null; this._importDone = null; this._error = "";
+      let obj = null;
+      if (file.size > 1000000) this._error = this._t("tr_too_big");
+      else {
+        try { obj = JSON.parse(await this._readFile(file)); } catch { this._error = this._t("tr_not_json"); }
+        if (obj !== null && (typeof obj !== "object" || Array.isArray(obj))) { obj = null; this._error = this._t("tr_not_json"); }
+      }
+      if (obj) {
+        try { this._import = { data: obj, preview: await this._hass.callWS({ type: "maintenance_mode/import_config", data: obj, dry_run: true }) }; }
+        catch (err) { this._error = this._errText(err); }
+      }
+      this._render(true);
+    } else if (action === "import-apply") {
+      try {
+        this._importDone = await this._hass.callWS({ type: "maintenance_mode/import_config", data: this._import.data, dry_run: false });
+        this._import = null; this._error = "";
+      } catch (err) { this._error = this._errText(err); }
+      this._render(true);
+    } else if (action === "import-cancel") {
+      this._import = null; this._render(true);
     } else if (action === "export-history") {
       await this._exportHistory(target.dataset.format);
     } else if (action === "edit-note") {

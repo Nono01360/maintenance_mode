@@ -13,7 +13,10 @@ STATIC_BASE = "/maintenance_mode_static"
 OVERLAY_JS = f"{STATIC_BASE}/overlay.js"
 CARD_JS = f"{STATIC_BASE}/card.js"   # carte de tableau de bord (10.1)
 PANEL_JS = f"{STATIC_BASE}/panel.js"
-PANEL_URL_PATH = "maintenance"
+# Adresse du panneau : « /maintenance-mode ». Avant la 0.11.4 elle était « /maintenance », que Home Assistant utilise lui-même
+# pour un tableau de bord par défaut : on ne touche plus à cette adresse (ni à ce panneau).
+PANEL_URL_PATH = "maintenance-mode"
+LEGACY_PANEL_URL_PATH = "maintenance"   # ancienne adresse : sert seulement à nettoyer les préférences de barre latérale (overlay.js)
 PANEL_ELEMENT = "maintenance-mode-panel"
 
 PLATFORMS = ["switch", "sensor", "calendar", "binary_sensor"]
@@ -80,6 +83,7 @@ DEFAULT_NOTIFY_MATRIX = {"info": (), "warning": ("pre", "started", "ended"), "bl
 
 # Historique / modèles
 MAX_HISTORY = 50
+MAX_AUDIT = 100             # entrées du journal d'audit conservées
 MAX_TEMPLATES = 20
 
 # Suspension par lots (9.3) : taille d'un lot, délai d'attente d'un lot (secondes), pause entre deux lots (secondes)

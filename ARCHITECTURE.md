@@ -19,6 +19,8 @@ Vue d'ensemble de l'intégration **Mode maintenance** (0.7). Chaque module Pytho
 | `report.py` | bilan de fin : durée réelle, entités devenues indisponibles, erreurs du journal (collecteur borné) |
 | `history_tools.py` | historique enrichi : durée prévue / réelle, disponibilité sur 30 jours, export CSV / JSON (fonctions pures) |
 | `categories.py` | catégories colorées : nettoyage (10 au plus, palette fixe de huit couleurs), résolution par nom ou identifiant, réglages par défaut, nettoyage des renvois |
+| `audit.py` | journal d'audit des réglages sensibles : qui, quand, type, NOMS des réglages (jamais les valeurs), 100 entrées |
+| `ws_transfer.py` | export / import de la configuration : validation complète du fichier, administrateurs HA seulement |
 | `window_ops.py` | ajout et modification d'une maintenance planifiée (extrait de `manager.py`, comportement inchangé) |
 | `ws_history.py` | commandes websocket `set_history_note` (history + control) et `export_history` (history) |
 | `logbook.py` | description des évènements démarrée / terminée pour le Journal de Home Assistant |

@@ -93,7 +93,9 @@
       "config/lovelace/dashboards": "Settings › Dashboards",
     },
   };
-  const PANEL_PATH = "maintenance";
+  const PANEL_PATH = "maintenance-mode";
+  // Avant la 0.11.4 le panneau s'appelait « maintenance » : adresse que Home Assistant utilise pour un tableau de bord par défaut.
+  const LEGACY_PANEL_PATH = "maintenance";
   const SIDEBAR_STYLE_ID = "maintenance-sidebar-style";
 
   const CSS = `
@@ -333,22 +335,32 @@
   const syncSidebarPref = async (hass, hide) => {
     if (prefSynced === hide) return;
     prefSynced = hide;
-    const marker = `maintenance_mode_hidden:${hass.user.id}`;
+    const marker = `maintenance_mode_hidden_v2:${hass.user.id}`;
+    const legacyMarker = `maintenance_mode_hidden:${hass.user.id}`;     // posé par les versions d'avant la 0.11.4 (panneau « maintenance »)
     try {
       const res = await hass.callWS({ type: "frontend/get_user_data", key: "sidebar" });
       const value = res?.value && typeof res.value === "object" ? res.value : {};
-      const hidden = Array.isArray(value.hiddenPanels) ? value.hiddenPanels : [];
+      let hidden = Array.isArray(value.hiddenPanels) ? value.hiddenPanels : [];
+      let changed = false;
+      // Migration : l'ancienne version avait masqué « maintenance » (désormais le tableau de bord de Home Assistant). On le
+      // réaffiche, mais seulement si NOUS l'avions masqué (marqueur d'alors) : le choix de l'utilisateur est respecté.
+      const migrate = !!localStorage.getItem(legacyMarker) && hidden.includes(LEGACY_PANEL_PATH);
+      if (migrate) { hidden = hidden.filter((p) => p !== LEGACY_PANEL_PATH); changed = true; }
       const has = hidden.includes(PANEL_PATH);
+      let markerOp = null;
       if (hide && !has) {
-        await hass.callWS({ type: "frontend/set_user_data", key: "sidebar",
-          value: { ...value, panelOrder: value.panelOrder || [], hiddenPanels: [...hidden, PANEL_PATH] } });
-        localStorage.setItem(marker, "1");
+        hidden = [...hidden, PANEL_PATH]; changed = true; markerOp = "set";
       } else if (!hide && has && localStorage.getItem(marker)) {
         // on ne retire que ce que NOUS avons masqué (le choix de l'utilisateur est respecté)
-        await hass.callWS({ type: "frontend/set_user_data", key: "sidebar",
-          value: { ...value, hiddenPanels: hidden.filter((p) => p !== PANEL_PATH) } });
-        localStorage.removeItem(marker);
+        hidden = hidden.filter((p) => p !== PANEL_PATH); changed = true; markerOp = "remove";
       }
+      if (changed) {
+        await hass.callWS({ type: "frontend/set_user_data", key: "sidebar",
+          value: { ...value, panelOrder: value.panelOrder || [], hiddenPanels: hidden } });
+      }
+      if (markerOp === "set") localStorage.setItem(marker, "1");
+      if (markerOp === "remove") localStorage.removeItem(marker);
+      if (localStorage.getItem(legacyMarker)) localStorage.removeItem(legacyMarker);   // une fois la préférence réécrite
     } catch (err) {
       console.debug("maintenance_mode: préférence de barre latérale non modifiée", err);
     }

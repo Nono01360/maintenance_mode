@@ -63,7 +63,7 @@ const service = (token, name, data) => j("POST", `/api/services/maintenance_mode
   ok(status && status.main === true && status.pushed === true, "diagnostic de compatibilité : structure reconnue, page décalée", JSON.stringify(status));
 
   // ---- 2. panneau accessible
-  await page.goto(HA + "/maintenance"); await sleep(4000);
+  await page.goto(HA + "/maintenance-mode"); await sleep(4000);
   const panel = await page.evaluate(() => !!document.querySelector("home-assistant")?.shadowRoot && !!document.querySelector("maintenance-mode-panel") || !!document.querySelector("home-assistant")?.shadowRoot?.querySelector("home-assistant-main")?.shadowRoot?.querySelector("maintenance-mode-panel"));
   ok(panel, "le panneau Maintenance s'affiche");
 

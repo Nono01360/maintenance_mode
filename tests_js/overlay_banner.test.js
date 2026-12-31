@@ -131,15 +131,15 @@ function env({ attrs = {}, state = "on", user = { id: "adm", is_owner: false }, 
     const drawer = w.document.createElement("ha-drawer"); msr.appendChild(drawer);
     const sb = w.document.createElement("ha-sidebar"); drawer.appendChild(sb);
     const ssr = sb.attachShadow({ mode: "open" });
-    if (variant === "attr") ssr.innerHTML = '<a data-panel="maintenance" href="/maintenance">M</a><a data-panel="map" href="/map">Carte</a>';
+    if (variant === "attr") ssr.innerHTML = '<a data-panel="maintenance-mode" href="/maintenance-mode">M</a><a data-panel="map" href="/map">Carte</a>';
     if (variant === "prop") {
-      const it = w.document.createElement("ha-md-list-item"); it.href = "/maintenance"; ssr.appendChild(it);
+      const it = w.document.createElement("ha-md-list-item"); it.href = "/maintenance-mode"; ssr.appendChild(it);
       const other = w.document.createElement("ha-md-list-item"); other.href = "/map"; ssr.appendChild(other);
     }
     if (variant === "nested") {
       const wrap = w.document.createElement("ha-sidebar-list"); ssr.appendChild(wrap);
       const wsr = wrap.attachShadow({ mode: "open" });
-      wsr.innerHTML = '<ha-md-list-item data-panel="maintenance"></ha-md-list-item><ha-md-list-item data-panel="map"></ha-md-list-item>';
+      wsr.innerHTML = '<ha-md-list-item data-panel="maintenance-mode"></ha-md-list-item><ha-md-list-item data-panel="map"></ha-md-list-item>';
     }
     w.__ssr = ssr;
   };
@@ -151,46 +151,74 @@ function env({ attrs = {}, state = "on", user = { id: "adm", is_owner: false }, 
     let list;
     if (variant === "nested") list = [...e.w.__ssr.querySelector("ha-sidebar-list").shadowRoot.children];
     else list = items(e.w);
-    const mine = list.find((n) => n.getAttribute("data-panel") === "maintenance" || n.getAttribute("href") === "/maintenance" || n.href === "/maintenance");
+    const mine = list.find((n) => n.getAttribute("data-panel") === "maintenance-mode" || n.getAttribute("href") === "/maintenance-mode" || n.href === "/maintenance-mode");
     const other = list.find((n) => n.getAttribute("data-panel") === "map" || n.getAttribute("href") === "/map" || n.href === "/map");
     ok(isHidden(mine), `variante « ${variant} » : entrée Maintenance masquée`);
     ok(other && !isHidden(other), `variante « ${variant} » : les autres entrées restent visibles`);
     if (variant === "attr") {
       // le menu se re-rend (nouvel élément) -> toujours masqué
-      e.w.__ssr.innerHTML = '<a data-panel="maintenance" href="/maintenance">M2</a><a data-panel="map" href="/map">Carte</a>';
+      e.w.__ssr.innerHTML = '<a data-panel="maintenance-mode" href="/maintenance-mode">M2</a><a data-panel="map" href="/map">Carte</a>';
       await sleep(50);
-      ok(isHidden(e.w.__ssr.querySelector('[data-panel="maintenance"]')), "re-rendu du menu : l'entrée est de nouveau masquée (MutationObserver)");
+      ok(isHidden(e.w.__ssr.querySelector('[data-panel="maintenance-mode"]')), "re-rendu du menu : l'entrée est de nouveau masquée (MutationObserver)");
       // l'utilisateur retrouve l'accès -> réaffichée
       e.set("off", { panel_hidden_for: [] }); await tick();
-      ok(!isHidden(e.w.__ssr.querySelector('[data-panel="maintenance"]')), "accès rendu : entrée réaffichée");
+      ok(!isHidden(e.w.__ssr.querySelector('[data-panel="maintenance-mode"]')), "accès rendu : entrée réaffichée");
     }
     e.w.close();
   }
   e = env({ attrs: { panel_hidden_for: ["adm"] }, sidebar: buildSidebar("attr"), state: "off", user: { id: "own", is_owner: true } }); await tick();
-  ok(!isHidden(e.w.__ssr.querySelector('[data-panel="maintenance"]')), "le propriétaire n'est jamais masqué");
+  ok(!isHidden(e.w.__ssr.querySelector('[data-panel="maintenance-mode"]')), "le propriétaire n'est jamais masqué");
   e.w.close();
 
   // ------------------------------------------------ PRÉFÉRENCE NATIVE (panneaux masqués)
   let calls = [];
   e = env({ attrs: { panel_hidden_for: ["adm"] }, state: "off", wsCalls: calls, userData: { panelOrder: ["map"], hiddenPanels: ["logbook"] } }); await tick();
   const set = calls.find((c) => c.type === "frontend/set_user_data");
-  ok(set && set.key === "sidebar" && set.value.hiddenPanels.join() === "logbook,maintenance" && set.value.panelOrder.join() === "map", "préférence : « maintenance » ajouté aux panneaux masqués (autres réglages conservés)");
-  ok(e.w.localStorage.getItem("maintenance_mode_hidden:adm") === "1", "marqueur local posé");
+  ok(set && set.key === "sidebar" && set.value.hiddenPanels.join() === "logbook,maintenance-mode" && set.value.panelOrder.join() === "map", "préférence : « maintenance » ajouté aux panneaux masqués (autres réglages conservés)");
+  ok(e.w.localStorage.getItem("maintenance_mode_hidden_v2:adm") === "1", "marqueur local posé");
   const n1 = calls.filter((c) => c.type === "frontend/set_user_data").length;
   await tick(); await tick();
   ok(calls.filter((c) => c.type === "frontend/set_user_data").length === n1, "pas d'appels répétés à chaque seconde");
   e.w.close();
 
   calls = [];
-  e = env({ attrs: { panel_hidden_for: [] }, state: "off", wsCalls: calls, userData: { hiddenPanels: ["maintenance", "logbook"] } }); await tick();
+  e = env({ attrs: { panel_hidden_for: [] }, state: "off", wsCalls: calls, userData: { hiddenPanels: ["maintenance-mode", "logbook"] } }); await tick();
   ok(!calls.some((c) => c.type === "frontend/set_user_data"), "masqué par l'utilisateur lui-même (pas de marqueur) : on n'y touche pas");
   e.w.close();
 
   calls = [];
+  e = env({ attrs: { panel_hidden_for: [] }, state: "off", wsCalls: calls, userData: { hiddenPanels: ["maintenance-mode", "logbook"] } });
+  e.w.localStorage.setItem("maintenance_mode_hidden_v2:adm", "1"); await tick();
+  const unset = calls.find((c) => c.type === "frontend/set_user_data");
+  ok(unset && unset.value.hiddenPanels.join() === "logbook" && e.w.localStorage.getItem("maintenance_mode_hidden_v2:adm") === null, "accès rendu : on retire seulement ce que nous avions masqué");
+  e.w.close();
+
+  // ------------------------------------------------ ADRESSE DU PANNEAU (0.11.4) : « /maintenance » appartient à Home Assistant
+  e = env({ attrs: { current: cur() } }); e.w.history.pushState(null, "", "/map"); await tick();
+  e.q("maintenance-bar").querySelector(".btn").click();
+  ok(e.w.location.pathname === "/maintenance-mode", "« Ouvrir le panneau » mène à /maintenance-mode (et plus à /maintenance)");
+  e.w.close();
+
+  // migration : l'ancienne version avait masqué « maintenance » (le tableau de bord de HA) et posé son marqueur d'alors
+  calls = [];
   e = env({ attrs: { panel_hidden_for: [] }, state: "off", wsCalls: calls, userData: { hiddenPanels: ["maintenance", "logbook"] } });
   e.w.localStorage.setItem("maintenance_mode_hidden:adm", "1"); await tick();
-  const unset = calls.find((c) => c.type === "frontend/set_user_data");
-  ok(unset && unset.value.hiddenPanels.join() === "logbook" && e.w.localStorage.getItem("maintenance_mode_hidden:adm") === null, "accès rendu : on retire seulement ce que nous avions masqué");
+  let mig = calls.find((c) => c.type === "frontend/set_user_data");
+  ok(mig && mig.value.hiddenPanels.join() === "logbook" && e.w.localStorage.getItem("maintenance_mode_hidden:adm") === null,
+     "migration : « maintenance » (masqué par nous) est réaffiché, ancien marqueur effacé");
+  e.w.close();
+
+  calls = [];
+  e = env({ attrs: { panel_hidden_for: ["adm"] }, state: "off", wsCalls: calls, userData: { hiddenPanels: ["maintenance", "logbook"] } });
+  e.w.localStorage.setItem("maintenance_mode_hidden:adm", "1"); await tick();
+  const sets = calls.filter((c) => c.type === "frontend/set_user_data");
+  ok(sets.length === 1 && sets[0].value.hiddenPanels.join() === "logbook,maintenance-mode" && e.w.localStorage.getItem("maintenance_mode_hidden_v2:adm") === "1"
+     && e.w.localStorage.getItem("maintenance_mode_hidden:adm") === null, "migration + accès toujours retiré : une seule écriture, « maintenance » retiré, « maintenance-mode » ajouté");
+  e.w.close();
+
+  calls = [];
+  e = env({ attrs: { panel_hidden_for: [] }, state: "off", wsCalls: calls, userData: { hiddenPanels: ["maintenance"] } }); await tick();
+  ok(!calls.some((c) => c.type === "frontend/set_user_data"), "« maintenance » masqué par l'utilisateur lui-même (sans ancien marqueur) : on n'y touche pas");
   e.w.close();
 
   console.log(fail ? `\n${fail} ÉCHEC(S)` : "\nTOUT PASSE"); process.exit(fail ? 1 : 0);

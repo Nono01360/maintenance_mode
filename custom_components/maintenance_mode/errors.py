@@ -43,6 +43,8 @@ CATALOG: dict[str, dict[str, str]] = {
         "undo_expired": "Le délai d'annulation est dépassé (ou l'élément ne peut plus être restauré).",
         "template_not_found": "Modèle introuvable.",
         "note_too_long": "Note trop longue ({max} caractères max).",
+        "import_invalid": "Fichier d'import invalide : {detail}",
+        "import_too_new": "Ce fichier vient d'une version plus récente (format {format}, format pris en charge : {supported}).",
         "rate_limited": "Trop de modifications en peu de temps : réessaie dans quelques secondes.",
     },
     "en": {
@@ -78,6 +80,8 @@ CATALOG: dict[str, dict[str, str]] = {
         "undo_expired": "The undo period has passed (or the item can no longer be restored).",
         "template_not_found": "Template not found.",
         "note_too_long": "Note too long ({max} characters max).",
+        "import_invalid": "Invalid import file: {detail}",
+        "import_too_new": "This file comes from a newer version (format {format}, supported format: {supported}).",
         "rate_limited": "Too many changes in a short time: try again in a few seconds.",
     },
 }
