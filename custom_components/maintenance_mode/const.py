@@ -64,6 +64,12 @@ LEGACY_WARN_MINUTES = "warn_minutes"
 # Gravité d'une maintenance (10.5) : information et avertissement ne bloquent personne, seul « blocking » affiche la page de maintenance
 SEVERITIES = ("info", "warning", "blocking")
 
+# Page de blocage (11.4) : thème d'une liste FERMÉE, messages par langue, journal de progression
+BLOCK_THEMES = ("auto", "light", "dark", "warm")
+MESSAGE_LANGS = ("fr", "en")
+MAX_STATUS_NOTES = 10
+MAX_STATUS_NOTE = 160
+
 # Catégories colorées (11.3) : la couleur vient TOUJOURS de cette palette fixe, jamais d'une chaîne libre
 CATEGORY_COLORS = ("blue", "green", "orange", "red", "purple", "teal", "pink", "grey")
 MAX_CATEGORIES = 10

@@ -11,6 +11,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .blockpage import clean_messages, clean_theme
 from .const import (
     DEFAULT_CONFIRM_THRESHOLD,
     DEFAULT_NOTIFY_MATRIX,
@@ -127,6 +128,9 @@ def default_config() -> dict[str, Any]:
         "allowed_users": [],     # exemptés ; vide = seul le propriétaire
         "warn_minutes": DEFAULT_WARN_MINUTES,
         "message": DEFAULT_MESSAGE,
+        "message_i18n": {},        # {fr, en} : messages par langue (à défaut : « message »)
+        "message_admin_i18n": {},  # idem, pour les ADMINISTRATEURS HA bloqués
+        "block_theme": "auto",     # auto | light | dark | warm (liste fermée)
         "panel_access": {},      # {user_id: rôle}
         "notify_services": [],   # noms de services notify.* (ex. mobile_app_pixel)
         "notify_kinds": list(NOTIFY_KINDS),     # types d'avis activés, toutes gravités confondues (= union de la grille)
@@ -182,6 +186,9 @@ class StorageMixin:
             if data.get("message"):
                 cfg["message"] = data["message"]
         self.config = {**default_config(), **cfg}
+        self.config["message_i18n"] = clean_messages(self.config["message_i18n"])           # un stockage modifié à la main ne passe pas
+        self.config["message_admin_i18n"] = clean_messages(self.config["message_admin_i18n"])
+        self.config["block_theme"] = clean_theme(self.config["block_theme"])
         if data and "notify_matrix" not in cfg:     # installation déjà enregistrée : on ne change pas ses notifications
             self.config["notify_matrix"] = {s: list(self.config["notify_kinds"]) for s in SEVERITIES}
         self.config["notify_services"] = [

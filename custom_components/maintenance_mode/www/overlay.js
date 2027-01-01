@@ -29,6 +29,8 @@
       mainDashboard: "Tableau de bord principal",
       active: "Mode maintenance actif",
       infoBar: "Information : maintenance en cours",
+      progress: "Avancement de la maintenance",
+      notesLabel: "Journal de progression",
       degraded: "Service perturbé : lenteurs ou interruptions possibles",
       warnTitle: "Service perturbé",
       warnBody: "Pendant cette maintenance, Home Assistant peut être lent ou s'interrompre. Tu peux continuer, mais à tes risques.",
@@ -52,6 +54,8 @@
       mainDashboard: "Main dashboard",
       active: "Maintenance mode active",
       infoBar: "Information: maintenance in progress",
+      progress: "Maintenance progress",
+      notesLabel: "Progress log",
       degraded: "Service degraded: slowdowns or interruptions possible",
       warnTitle: "Service degraded",
       warnBody: "During this maintenance Home Assistant may be slow or drop out. You can carry on, at your own risk.",
@@ -98,7 +102,9 @@
   const LEGACY_PANEL_PATH = "maintenance";
   const SIDEBAR_STYLE_ID = "maintenance-sidebar-style";
 
-  const CSS = `
+  // Feuille de style de la page de blocage, isolée pour que l'aperçu du panneau en dérive (voir maintenanceModePreview).
+  const OVERLAY_FIXED = "position: fixed; inset: 0; left: var(--maint-left, 0px); z-index: 99999;";
+  const OVERLAY_CSS = `
     #${OVERLAY_ID} {
       position: fixed; inset: 0; left: var(--maint-left, 0px); z-index: 99999;
       display: flex; align-items: center; justify-content: center;
@@ -149,7 +155,27 @@
       background: color-mix(in srgb, var(--primary-color) 8%, transparent);
     }
     #${OVERLAY_ID} .btn ha-icon { --mdc-icon-size: 18px; }
+    #${OVERLAY_ID}.theme-light { --primary-background-color: #fafafa; --card-background-color: #ffffff; --ha-card-background: #ffffff; --primary-text-color: #212121; --secondary-text-color: #727272; --divider-color: #e0e0e0; color-scheme: light; }
+    #${OVERLAY_ID}.theme-dark { --primary-background-color: #111111; --card-background-color: #1c1c1c; --ha-card-background: #1c1c1c; --primary-text-color: #e1e1e1; --secondary-text-color: #9b9b9b; --divider-color: #333333; color-scheme: dark; }
+    #${OVERLAY_ID}.theme-warm { --primary-background-color: #fff4e5; --card-background-color: #fffaf2; --ha-card-background: #fffaf2; --primary-text-color: #3b2a14; --secondary-text-color: #7a5b33; --divider-color: #ecd9bd; --primary-color: #c96a00; color-scheme: light; }
+    #${OVERLAY_ID} .progress { margin-top: 12px; height: 8px; border-radius: 4px; overflow: hidden; background: var(--divider-color); }
+    #${OVERLAY_ID} .progress .fill { height: 100%; width: 0; background: var(--primary-color); }
+    #${OVERLAY_ID} .notes { margin: 16px 0 0; padding: 12px 0 0; list-style: none; text-align: left; font-size: 13px; border-top: 1px solid var(--divider-color); }
+    #${OVERLAY_ID} .notes li { margin: 4px 0; overflow-wrap: anywhere; }
+    #${OVERLAY_ID} .notes time { margin-right: 6px; color: var(--secondary-text-color); }
+  `;
+  const ANIM_CSS = `
+    @keyframes maint-pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: .6; transform: scale(.92); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #${OVERLAY_ID} .badge ha-icon { animation: none; }
+    }
+  `;
 
+  const CSS = `
+    ${OVERLAY_CSS}
     #${TOAST_ID} {
       position: fixed; z-index: 9999; right: 16px;
       top: calc(var(--header-height, 56px) + 8px + env(safe-area-inset-top, 0px));
@@ -237,13 +263,7 @@
     #${BAR_ID} .close:hover, #${BAR_ID} .btn:hover { background: rgba(0,0,0,.12); }
 
     @keyframes maint-marquee { from { transform: translateX(0); } to { transform: translateX(-100%); } }
-    @keyframes maint-pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: .6; transform: scale(.92); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      #${OVERLAY_ID} .badge ha-icon { animation: none; }
-    }
+    ${ANIM_CSS}
   `;
 
   // ---------- utilitaires ----------
@@ -574,32 +594,89 @@
   // ---------- page de maintenance ----------
   let overlay = null;
 
-  const buildOverlay = (partial) => {
-    ensureStyle();
+  // Thème de la page de blocage : liste FERMÉE (« auto » = thème de Home Assistant). Une valeur inconnue n'ajoute aucune classe.
+  const THEMES = ["auto", "light", "dark", "warm"];
+  const themeClass = (t) => (THEMES.includes(t) && t !== "auto" ? `theme-${t}` : "");
+
+  // Message de la page de blocage : celui des ADMINISTRATEURS HA bloqués s'il existe dans la langue, sinon celui de la langue,
+  // sinon le message général, sinon le texte par défaut.
+  const pickMessage = (attrs, lang, isAdmin, tx) => {
+    const code = String(lang || "en").split("-")[0];
+    const from = (m) => (m && typeof m === "object" && typeof m[code] === "string" ? m[code] : "");
+    return (isAdmin && from(attrs.message_admin_i18n)) || from(attrs.message_i18n) || attrs.message || tx.defaultMessage;
+  };
+
+  // `host` / `preview` : la page réelle va dans <body> ; l'aperçu du panneau (maintenanceModePreview) utilise les MÊMES
+  // éléments dans son propre conteneur, avec des boutons inertes.
+  const buildOverlay = (partial, host = document.body, preview = false) => {
+    if (!preview) ensureStyle();
     const r = {};
     r.title = el("h1");
     r.message = el("p", { class: "message" });
     r.reason = el("div", { class: "reason" });
     r.end = el("div", { class: "end" });
+    r.fill = el("div", { class: "fill" });
+    r.progress = el("div", { class: "progress", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100" }, r.fill);
+    r.notes = el("ul", { class: "notes" });
     r.logoutLabel = el("span");
     const actions = el("div", { class: "actions" });
     if (partial) {
       r.backLabel = el("span");
       actions.append(
-        el("button", { class: "btn", type: "button", onclick: () => history.back() },
+        el("button", { class: "btn", type: "button", ...(preview ? {} : { onclick: () => history.back() }) },
           icon("mdi:arrow-left"), r.backLabel)
       );
     }
     actions.append(
-      el("button", { class: "btn", type: "button", onclick: logout },
+      el("button", { class: "btn", type: "button", ...(preview ? {} : { onclick: logout }) },
         icon("mdi:logout"), r.logoutLabel)
     );
     const root = el("div", { id: OVERLAY_ID },
       el("ha-card", {},
         el("div", { class: "badge" }, icon("mdi:wrench-clock")),
-        r.title, r.message, r.reason, r.end, actions));
-    document.body.appendChild(root);
-    return { root, r, partial };
+        r.title, r.message, r.reason, r.end, r.progress, r.notes, actions));
+    host.appendChild(root);
+    return { root, r, partial, notesKey: "" };
+  };
+
+  // Remplit la page (réelle OU aperçu) : tous les textes passent par textContent.
+  const fillOverlay = (ov, c) => {
+    const { r, root } = ov;
+    const { tx, lang, now } = c;
+    root.className = themeClass(c.theme);
+    r.title.textContent = c.partial ? tx.pageTitle : tx.title;
+    r.message.textContent = c.message;
+    r.reason.textContent = c.reason ? `${tx.reason} ${c.reason}` : "";
+    r.reason.style.display = c.reason ? "" : "none";
+    r.logoutLabel.textContent = tx.logout;
+    if (r.backLabel) r.backLabel.textContent = tx.back;
+    if (!c.end) r.end.textContent = tx.noEnd;
+    else if (c.end > now) r.end.textContent = `${tx.expectedEnd} ${fmt(c.end, lang)} · ${rel(c.end - now, lang)}`;
+    else r.end.textContent = tx.overrun;
+    // barre de compte à rebours (début → fin prévue)
+    const span = c.start && c.end ? c.end - c.start : 0;
+    if (span > 0) {
+      const pct = Math.max(0, Math.min(100, Math.round(((now - c.start) / span) * 100)));
+      r.progress.style.display = "";
+      r.progress.setAttribute("aria-valuenow", String(pct));
+      r.progress.setAttribute("aria-valuetext", `${pct} %`);
+      r.progress.setAttribute("aria-label", tx.progress);
+      r.fill.style.width = `${pct}%`;
+    } else {
+      r.progress.style.display = "none";
+    }
+    // journal de progression
+    const notes = (Array.isArray(c.notes) ? c.notes : []).filter((n) => n && typeof n.text === "string").slice(-10);
+    const key = `${lang}|${JSON.stringify(notes)}`;
+    if (key !== ov.notesKey) {
+      ov.notesKey = key;
+      r.notes.replaceChildren(...notes.map((n) => {
+        const at = parseDate(n.at);
+        return el("li", {}, ...(at ? [el("time", {}, fmt(at, lang))] : []), n.text);
+      }));
+    }
+    r.notes.style.display = notes.length ? "" : "none";
+    r.notes.setAttribute("aria-label", tx.notesLabel);
   };
 
   const renderOverlay = (st, cur, hass, now) => {
@@ -607,17 +684,30 @@
     const partial = !!(cur.pages && cur.pages.length);
     if (overlay && overlay.partial !== partial) removeOverlay();
     if (!overlay) overlay = buildOverlay(partial);
-    const { r, root } = overlay;
-    root.style.setProperty("--maint-left", partial ? `${compat.sidebarWidth()}px` : "0px");
-    r.title.textContent = partial ? tx.pageTitle : tx.title;
-    r.message.textContent = st.attributes.message || tx.defaultMessage;
-    r.reason.textContent = cur.reason ? `${tx.reason} ${cur.reason}` : "";
-    r.reason.style.display = cur.reason ? "" : "none";
-    r.logoutLabel.textContent = tx.logout;
-    if (r.backLabel) r.backLabel.textContent = tx.back;
-    if (!cur.end) r.end.textContent = tx.noEnd;
-    else if (cur.end > now) r.end.textContent = `${tx.expectedEnd} ${fmt(cur.end, lang)} · ${rel(cur.end - now, lang)}`;
-    else r.end.textContent = tx.overrun;
+    overlay.root.style.setProperty("--maint-left", partial ? `${compat.sidebarWidth()}px` : "0px");
+    fillOverlay(overlay, {
+      partial, tx, lang, now, start: cur.start, end: cur.end, reason: cur.reason, notes: cur.status_notes,
+      message: pickMessage(st.attributes, lang, !!hass.user?.is_admin, tx), theme: st.attributes.block_theme,
+    });
+  };
+
+  // Aperçu fidèle pour le panneau : même construction (buildOverlay), même remplissage (fillOverlay), même choix du message
+  // (pickMessage) et une feuille de style DÉRIVÉE de la vraie (seule la position « fixed » devient « relative »).
+  const PREVIEW_CSS = `${OVERLAY_CSS.replace(OVERLAY_FIXED, "position: relative; min-height: 380px;")}\n${ANIM_CSS}`;
+  window.maintenanceModePreview = (host, opts = {}) => {
+    const lang = String(opts.lang || "fr");
+    const tx = TEXT[lang.split("-")[0]] || TEXT.en;
+    const now = new Date();
+    const partial = !!opts.partial;
+    host.replaceChildren();
+    host.appendChild(el("style", {}, PREVIEW_CSS));
+    const ov = buildOverlay(partial, host, true);
+    fillOverlay(ov, {
+      partial, tx, lang, now, start: new Date(now.getTime() - 15 * 60000), end: new Date(now.getTime() + 45 * 60000),
+      reason: opts.reason || "", notes: opts.notes || [], theme: opts.theme,
+      message: pickMessage(opts, lang, !!opts.isAdmin, tx),
+    });
+    return { overlay: ov, destroy: () => host.replaceChildren() };
   };
 
   const removeOverlay = () => {

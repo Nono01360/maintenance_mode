@@ -124,6 +124,13 @@ const T = {
     audit_title: "Journal d'audit", audit_hint: "Les 100 dernières actions sur les réglages sensibles (droits, scripts, notifications, exemptions) : qui, quand et quels réglages (les noms, jamais les valeurs), ainsi que les exports et les imports.",
     audit_empty: "Aucune entrée pour le moment.", audit_config: "réglages modifiés", audit_export: "export de la configuration", audit_import: "import de la configuration",
     err_import_invalid: "Fichier d'import invalide : {detail}", err_import_too_new: "Ce fichier vient d'une version plus récente (format {format}, pris en charge : {supported}).",
+    bp_title: "Page de blocage : messages et thème", bp_hint: "Un message par langue (à défaut, le message général ci-dessus s'applique), un message pour les administrateurs de Home Assistant bloqués, et un thème. L'aperçu utilise le vrai code de la page de blocage.",
+    bp_msg: "Message ({lang})", bp_admin: "Message pour les administrateurs bloqués ({lang})", bp_lang_fr: "français", bp_lang_en: "anglais",
+    bp_theme: "Thème", bp_theme_auto: "Automatique (thème de Home Assistant)", bp_theme_light: "Clair", bp_theme_dark: "Sombre", bp_theme_warm: "Chaud",
+    bp_preview: "Aperçu", bp_prev_lang: "Langue de l'aperçu", bp_prev_admin: "Voir comme un administrateur bloqué", bp_unavailable: "Aperçu indisponible : recharge la page (le script de la page de blocage n'est pas chargé).",
+    bp_sample_reason: "Exemple de motif", bp_sample_note: "Exemple : sauvegarde terminée",
+    sn_title: "Journal de progression", sn_ph: "Note visible sur la page de blocage (160 caractères max)", sn_add: "Ajouter",
+    err_status_note_empty: "La note est vide.",
     h_clear: "Tout effacer", h_clear_confirm: "Confirmer l'effacement ?",
     h_search: "Rechercher dans l'historique…", h_export_csv: "Exporter en CSV", h_export_json: "Exporter en JSON",
     h_planned_actual: "Prévu {planned} · réel {actual}", h_actual: "Durée réelle {actual}",
@@ -282,6 +289,13 @@ const T = {
     audit_title: "Audit log", audit_hint: "The last 100 actions on sensitive settings (rights, scripts, notifications, exemptions): who, when and which settings (names only, never values), plus exports and imports.",
     audit_empty: "No entry yet.", audit_config: "settings changed", audit_export: "configuration export", audit_import: "configuration import",
     err_import_invalid: "Invalid import file: {detail}", err_import_too_new: "This file comes from a newer version (format {format}, supported: {supported}).",
+    bp_title: "Maintenance page: messages and theme", bp_hint: "One message per language (otherwise the general message above applies), one message for blocked Home Assistant administrators, and a theme. The preview uses the real maintenance page code.",
+    bp_msg: "Message ({lang})", bp_admin: "Message for blocked administrators ({lang})", bp_lang_fr: "French", bp_lang_en: "English",
+    bp_theme: "Theme", bp_theme_auto: "Automatic (Home Assistant theme)", bp_theme_light: "Light", bp_theme_dark: "Dark", bp_theme_warm: "Warm",
+    bp_preview: "Preview", bp_prev_lang: "Preview language", bp_prev_admin: "View as a blocked administrator", bp_unavailable: "Preview unavailable: reload the page (the maintenance page script is not loaded).",
+    bp_sample_reason: "Sample reason", bp_sample_note: "Sample: backup finished",
+    sn_title: "Progress log", sn_ph: "Note shown on the maintenance page (160 characters max)", sn_add: "Add",
+    err_status_note_empty: "The note is empty.",
     h_clear: "Clear all", h_clear_confirm: "Confirm clearing?",
     h_search: "Search history…", h_export_csv: "Export as CSV", h_export_json: "Export as JSON",
     h_planned_actual: "Planned {planned} · actual {actual}", h_actual: "Actual duration {actual}",
@@ -390,6 +404,8 @@ const SETTLE_MS = 300;
 const NOTIFY_KINDS = ["pre", "started", "end_soon", "ended"];
 // Palette FIXE des catégories : la couleur affichée vient toujours d'ici, jamais d'une chaîne reçue du serveur
 const SEVERITIES = ["info", "warning", "blocking"];
+const BLOCK_THEMES = ["auto", "light", "dark", "warm"];      // liste fermée, comme côté serveur et dans overlay.js
+const MSG_LANGS = ["fr", "en"];
 const CAT_COLORS = ["blue", "green", "orange", "red", "purple", "teal", "pink", "grey"];
 // Cartes de l'onglet Paramètres : chacune s'enregistre séparément (et ne touche qu'à ses propres réglages)
 const SETTINGS_BLOCKS = {
@@ -403,6 +419,7 @@ const SETTINGS_BLOCKS = {
   notify: ["notify_services", "notify_entities", "notify_matrix", "end_soon_minutes", "notify_actions", "notify_action_minutes"],
   texts: ["notify_texts"],
   categories: ["categories"],
+  blockpage: ["message_i18n", "message_admin_i18n", "block_theme"],
   banner: ["banner_mode", "banner_scroll"],
   compat: ["compat_mode"],
 };
@@ -442,6 +459,9 @@ const STYLES = `
   progress { width: 100%; accent-color: var(--primary-color); }
   .badge.warn { background: color-mix(in srgb, var(--warning-color, #ff9800) 20%, transparent); color: var(--warning-color, #ff9800); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .notes { margin: 8px 0 0; padding: 0; list-style: none; font-size: 13px; }
+  .notes li { margin: 2px 0; overflow-wrap: anywhere; }
+  .notes time { margin-right: 6px; color: var(--secondary-text-color); }
   .cat-blue { --cat: #2196f3; } .cat-green { --cat: #4caf50; } .cat-orange { --cat: #ff9800; } .cat-red { --cat: #f44336; }
   .cat-purple { --cat: #9c27b0; } .cat-teal { --cat: #009688; } .cat-pink { --cat: #e91e63; } .cat-grey { --cat: #9e9e9e; }
   .chip.cat { background: color-mix(in srgb, var(--cat) 22%, transparent); border: 1px solid var(--cat); }
@@ -608,6 +628,9 @@ class MaintenanceModePanel extends HTMLElement {
       warn_minutes: c.warn_minutes,
       end_soon_minutes: c.end_soon_minutes,
       message: c.message,
+      message_i18n: Object.fromEntries(MSG_LANGS.map((l) => [l, (c.message_i18n || {})[l] || ""])),
+      message_admin_i18n: Object.fromEntries(MSG_LANGS.map((l) => [l, (c.message_admin_i18n || {})[l] || ""])),
+      block_theme: BLOCK_THEMES.includes(c.block_theme) ? c.block_theme : "auto",
       notify_services: [...c.notify_services],
       notify_entities: [...(c.notify_entities || [])],
       notify_actions: c.notify_actions,
@@ -626,6 +649,9 @@ class MaintenanceModePanel extends HTMLElement {
       warn_minutes: Number(d.warn_minutes) || 15,
       end_soon_minutes: Number(d.end_soon_minutes) || 10,
       message: d.message,
+      message_i18n: Object.fromEntries(Object.entries(d.message_i18n).filter(([, v]) => v.trim()).map(([k, v]) => [k, v.trim()])),
+      message_admin_i18n: Object.fromEntries(Object.entries(d.message_admin_i18n).filter(([, v]) => v.trim()).map(([k, v]) => [k, v.trim()])),
+      block_theme: BLOCK_THEMES.includes(d.block_theme) ? d.block_theme : "auto",
       notify_services: d.notify_services,
       notify_entities: d.notify_entities,
       ...(d.notify_actions !== undefined ? { notify_actions: !!d.notify_actions, notify_action_minutes: Number(d.notify_action_minutes) || 30 } : {}),   // le serveur ne les envoie qu'aux administrateurs
@@ -849,6 +875,7 @@ class MaintenanceModePanel extends HTMLElement {
         ${this._barHtml()}
         <div class="scroll"><div class="wrap">${this._undoHtml()}${this._bodyHtml()}</div></div>
       </div>`;
+    this._mountPreview();
 
     // `onlyRaise` (passes tardives) : on ne fait que REMONTER une position tronquée, jamais la baisser, pour ne pas
     // arracher l'utilisateur à un défilement qu'il vient de faire.
@@ -934,11 +961,14 @@ class MaintenanceModePanel extends HTMLElement {
           ${cur.reason ? `<div style="margin-top:6px">${esc(cur.reason)}</div>` : ""}
           ${this._chips(cur)}
           ${canControl && d.disabled_count ? `<div class="muted" style="margin-top:6px">${this._t("paused_n", { n: d.disabled_count })}</div>` : ""}
+          ${this._statusNotesHtml(cur.status_notes)}
         </div></div>
         ${canControl ? `<div class="actions">
           <button class="btn" data-action="edit-current">${this._t("edit")}</button>
           <button class="btn danger" data-action="stop-current">${this._confirm === "stop" ? this._t("confirm_stop") : this._t("stop_now")}</button>
-        </div>` : ""}</ha-card>`;
+        </div>
+        <div class="row" style="margin-top:12px"><input type="text" maxlength="160" placeholder="${esc(this._t("sn_ph"))}" aria-label="${esc(this._t("sn_title"))}" data-field="status.note" value="${esc(this._statusNote || "")}">
+          <button class="btn sm" data-action="add-note">${this._t("sn_add")}</button></div>` : ""}</ha-card>`;
 
       if (this._form && this._form.mode === "current") {
         html += this._formHtml();
@@ -1095,6 +1125,7 @@ class MaintenanceModePanel extends HTMLElement {
           <div class="grow"><h3>${this._fmt(h.start)} → ${this._fmt(h.ended_at)}</h3>
             <div class="muted">${endStatus}${byText}</div>${dur ? `<div class="muted" data-role="duration">${dur}</div>` : ""}${h.reason ? `<div style="margin-top:4px">${esc(h.reason)}</div>` : ""}
             ${this._chips(h)}
+            ${this._statusNotesHtml(h.status_notes)}
             ${noteHtml}
             ${h.report ? this._reportHtml(h.report) : ""}
             ${h.hooks && h.hooks.length ? `<div class="muted" style="margin-top:4px" data-role="hook-results">${this._t("h_hooks", { ok: h.hooks.filter((x) => x.status === "ok").length, ko: h.hooks.filter((x) => x.status !== "ok").length })}</div>` : ""}
@@ -1209,6 +1240,8 @@ class MaintenanceModePanel extends HTMLElement {
         <label class="field">${this._t("s_warn")}
           <input type="number" min="1" max="1440" data-field="draft.warn" value="${esc(dr.warn_minutes)}"></label>
       ${this._blockActions("page")}</div></ha-card>
+
+      ${this._blockPageCardHtml()}
 
       <ha-card class="card"><div class="col">
         <div><h2>${this._t("s_autos")}</h2>
@@ -1389,6 +1422,47 @@ class MaintenanceModePanel extends HTMLElement {
       <table>${row("diag_main", d.main)}${row("diag_sidebar", d.sidebar)}${row("diag_pushed", d.pushed)}${row("diag_menu", d.menuHidden)}</table></div>`;
   }
 
+  _blockPageCardHtml() {
+    const dr = this._draft;
+    const lang = (l) => this._t("bp_lang_" + l);
+    const prev = this._prev || (this._prev = { lang: this._code() === "en" ? "en" : "fr", admin: false });
+    return `<ha-card class="card" data-card="blockpage"><div class="col">
+      <div><h2>${this._t("bp_title")}</h2><div class="muted">${this._t("bp_hint")}</div></div>
+      ${MSG_LANGS.map((l) => `<label class="field">${this._t("bp_msg", { lang: lang(l) })}
+        <textarea maxlength="255" data-field="draft.mi.${l}">${esc(dr.message_i18n[l])}</textarea></label>`).join("")}
+      ${MSG_LANGS.map((l) => `<label class="field">${this._t("bp_admin", { lang: lang(l) })}
+        <textarea maxlength="255" data-field="draft.ma.${l}">${esc(dr.message_admin_i18n[l])}</textarea></label>`).join("")}
+      <label class="field">${this._t("bp_theme")}
+        <select data-action="block-theme">${BLOCK_THEMES.map((t) => `<option value="${t}" ${dr.block_theme === t ? "selected" : ""}>${this._t("bp_theme_" + t)}</option>`).join("")}</select></label>
+      <h3>${this._t("bp_preview")}</h3>
+      <div class="grid2">
+        <label class="field">${this._t("bp_prev_lang")}
+          <select data-action="prev-lang">${MSG_LANGS.map((l) => `<option value="${l}" ${prev.lang === l ? "selected" : ""}>${lang(l)}</option>`).join("")}</select></label>
+        <label class="check"><input type="checkbox" data-action="prev-admin" ${prev.admin ? "checked" : ""}><span>${this._t("bp_prev_admin")}</span></label>
+      </div>
+      <div data-role="block-preview" style="border:1px solid var(--divider-color);border-radius:8px;overflow:hidden"></div>
+      ${this._blockActions("blockpage")}</div></ha-card>`;
+  }
+
+  // Aperçu fidèle : le vrai code de la page de blocage (overlay.js), alimenté par le brouillon (même non enregistré).
+  _mountPreview() {
+    const host = this.shadowRoot.querySelector("[data-role=block-preview]");
+    if (!host || !this._draft) return;
+    const fn = window.maintenanceModePreview;
+    if (typeof fn !== "function") { host.textContent = this._t("bp_unavailable"); return; }
+    const dr = this._draft;
+    fn(host, {
+      lang: this._prev.lang, isAdmin: this._prev.admin, theme: dr.block_theme,
+      message: dr.message, message_i18n: dr.message_i18n, message_admin_i18n: dr.message_admin_i18n,
+      reason: this._t("bp_sample_reason"), notes: [{ at: new Date().toISOString(), text: this._t("bp_sample_note") }],
+    });
+  }
+
+  _statusNotesHtml(notes) {
+    if (!notes || !notes.length) return "";
+    return `<ul class="notes" data-role="status-notes" aria-label="${esc(this._t("sn_title"))}">${notes.map((n) => `<li><time>${esc(this._fmt(n.at))}</time>${esc(n.text)}</li>`).join("")}</ul>`;
+  }
+
   _categoriesCardHtml() {
     const cats = this._draft.categories || [];
     return `<ha-card class="card" data-card="categories"><div class="col">
@@ -1560,7 +1634,10 @@ class MaintenanceModePanel extends HTMLElement {
     else if (field === "form.custom") this._form.custom = t.value;
     else if (field === "form.tplName") this._form.tplName = t.value;
     else if (field === "role.name") { this._rolesDraft[Number(t.dataset.idx)].name = t.value; this._markRolesDirty(); }
-    else if (field === "draft.message") { this._draft.message = t.value; this._markDirty(); }
+    else if (field === "draft.message") { this._draft.message = t.value; this._markDirty(); this._mountPreview(); }
+    else if (field.startsWith("draft.mi.") && MSG_LANGS.includes(field.slice(9))) { this._draft.message_i18n[field.slice(9)] = t.value; this._markDirty(); this._mountPreview(); }
+    else if (field.startsWith("draft.ma.") && MSG_LANGS.includes(field.slice(9))) { this._draft.message_admin_i18n[field.slice(9)] = t.value; this._markDirty(); this._mountPreview(); }
+    else if (field === "status.note") this._statusNote = t.value;
     else if (field === "cat.name") { this._draft.categories[Number(t.dataset.idx)].name = t.value; this._markDirty(); }
     else if (field === "hk.name") { this._draft.hooks[Number(t.dataset.idx)].name = t.value; this._markDirty(); }
     else if (field === "hk.entity") { this._draft.hooks[Number(t.dataset.idx)].entity_id = t.value; this._markDirty(); }
@@ -1799,6 +1876,17 @@ async _act(action, target) {
       this._form.repeat = target.value;
     } else if (action === "form-notify-end") {
       this._form.notify_end = target.checked;
+    } else if (action === "block-theme") {
+      if (BLOCK_THEMES.includes(target.value)) this._draft.block_theme = target.value;
+      this._markDirty(); this._mountPreview();
+    } else if (action === "prev-lang") {
+      if (MSG_LANGS.includes(target.value)) this._prev.lang = target.value;
+      this._mountPreview();
+    } else if (action === "prev-admin") {
+      this._prev.admin = target.checked; this._mountPreview();
+    } else if (action === "add-note") {
+      const text = (this._statusNote || "").trim();
+      if (text && await this._call("add_status_note", { text })) { this._statusNote = ""; this._render(true); }
     } else if (action === "form-category") {
       const f = this._form; f.category = target.value;
       const c = this._cat(target.value);

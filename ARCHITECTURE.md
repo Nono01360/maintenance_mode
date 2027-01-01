@@ -20,6 +20,8 @@ Vue d'ensemble de l'intégration **Mode maintenance** (0.7). Chaque module Pytho
 | `history_tools.py` | historique enrichi : durée prévue / réelle, disponibilité sur 30 jours, export CSV / JSON (fonctions pures) |
 | `categories.py` | catégories colorées : nettoyage (10 au plus, palette fixe de huit couleurs), résolution par nom ou identifiant, réglages par défaut, nettoyage des renvois |
 | `audit.py` | journal d'audit des réglages sensibles : qui, quand, type, NOMS des réglages (jamais les valeurs), 100 entrées |
+| `blockpage.py` | page de blocage : messages par langue, thème d'une liste fermée, journal de progression (nettoyage et ajout de notes) |
+| `ws_progress.py` | commande websocket `add_status_note` (autorisation `control`) |
 | `ws_transfer.py` | export / import de la configuration : validation complète du fichier, administrateurs HA seulement |
 | `window_ops.py` | ajout et modification d'une maintenance planifiée (extrait de `manager.py`, comportement inchangé) |
 | `ws_history.py` | commandes websocket `set_history_note` (history + control) et `export_history` (history) |

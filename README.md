@@ -126,6 +126,21 @@ vue administrateur, les autres la vue utilisateur ; le propriétaire a toujours 
   `severity` ni `pause_automations` explicites, ce sont les réglages de la catégorie qui s'appliquent, sinon les valeurs
   d'origine (`blocking`, `true`). Supprimer une catégorie la retire des modèles et des maintenances qui l'utilisaient ;
   les entrées de l'historique ne sont pas modifiées (leur pastille disparaît).
+- **Page de blocage** (Paramètres › Page de blocage, autorisation `settings`) :
+  - **Messages par langue** (français, anglais) : celui de la langue de l'utilisateur s'affiche, sinon le message général.
+  - **Message des administrateurs** : un message dédié aux administrateurs de Home Assistant **bloqués** (par exemple « voir le
+    journal »), dans chaque langue ; sans message dans sa langue, l'administrateur voit le message ordinaire.
+  - **Thème** : automatique (celui de Home Assistant), clair, sombre ou « chaud » ; la valeur vient d'une liste fermée, jamais
+    d'une chaîne libre.
+  - **Barre de compte à rebours** (début → fin prévue, rôle `progressbar` avec valeur et texte accessibles), absente sans fin prévue.
+  - **Journal de progression** : jusqu'à 10 notes de 160 caractères (une seule ligne, caractères de contrôle remplacés par une
+    espace), ajoutées depuis la carte de la maintenance en cours (autorisation `control`, commande `add_status_note`),
+    visibles de tous sur la page de blocage, **effacées à la fin** et copiées dans l'historique.
+  - **Aperçu fidèle** : il exécute le même code que la vraie page (même construction, même remplissage, même choix du message,
+    feuille de style dérivée de la vraie), avec tes modifications non enregistrées, dans la langue choisie et « vu par un
+    administrateur bloqué » ; ses boutons sont inertes. Tous les textes sont insérés en texte, jamais en HTML.
+  Les messages par langue, le message des administrateurs et le thème sont **publics** (attributs de l'interrupteur) ; ils
+  voyagent avec l'export / import de configuration.
 - **Export / import de la configuration** (Paramètres, carte du bas ; **administrateurs de Home Assistant** ayant les droits
   `settings`, `templates` et `access`). L'export écrit un fichier JSON `{format, exported_at, integration_version, config}` avec
   les réglages (pas l'historique ni le planning). Un import est **vérifié en entier avant toute écriture** : clé inconnue,

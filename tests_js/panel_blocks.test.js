@@ -33,10 +33,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const upd = () => calls.filter((c) => c.type === "maintenance_mode/update_config");
   q("[data-tab=settings]").click(); await sleep(30);
 
-  const blocks = ["page", "autos", "protect", "blackout", "select", "users", "notify", "categories", "banner", "compat"];
+  const blocks = ["page", "autos", "protect", "blackout", "select", "users", "notify", "categories", "blockpage", "banner", "compat"];
   ok(blocks.every((b) => save(b) && reset(b) && flag(b)), "chaque carte a son bouton Enregistrer, son bouton Annuler et son indicateur");
   ok(blocks.every((b) => save(b).disabled && reset(b).disabled && flag(b).hidden), "rien de modifié : tous les boutons sont désactivés");
-  ok(!q("[data-action=save-settings]") && sr.querySelectorAll("[data-action=save-block]").length === 11, "plus de bouton global : onze boutons, un par carte");
+  ok(!q("[data-action=save-settings]") && sr.querySelectorAll("[data-action=save-block]").length === 12, "plus de bouton global : douze boutons, un par carte");
 
   // modification d'un champ : seule SA carte s'active, sans refaire le rendu (le focus est conservé)
   const msg = q("[data-field='draft.message']"); msg.focus(); msg.value = "  Nouveau message  "; msg.dispatchEvent(new w.Event("input", { bubbles: true }));

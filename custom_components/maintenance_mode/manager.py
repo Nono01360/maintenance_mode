@@ -16,6 +16,7 @@ from homeassistant.util import dt as dt_util
 
 from .access import AccessMixin
 from .audit import AuditMixin
+from .blockpage import StatusNotesMixin
 from .categories import CategoriesMixin
 from .window_ops import WindowOpsMixin
 from .protection import ProtectionMixin
@@ -61,7 +62,7 @@ def get_manager(hass: HomeAssistant) -> MaintenanceManager | None:
     return None
 
 
-class MaintenanceManager(AuditMixin, AccessMixin, CategoriesMixin, WindowOpsMixin, ActionsMixin, NotificationsMixin, SuspensionMixin, BatchingMixin, HooksMixin, TransactionMixin, ReconcileMixin, ReportMixin, ValidationMixin, BlackoutMixin, TrashMixin, PlanningMixin, StorageMixin, SettingsMixin, ProtectionMixin):
+class MaintenanceManager(StatusNotesMixin, AuditMixin, AccessMixin, CategoriesMixin, WindowOpsMixin, ActionsMixin, NotificationsMixin, SuspensionMixin, BatchingMixin, HooksMixin, TransactionMixin, ReconcileMixin, ReportMixin, ValidationMixin, BlackoutMixin, TrashMixin, PlanningMixin, StorageMixin, SettingsMixin, ProtectionMixin):
     """Source de vérité unique ; entités, panneau, services et calendrier la reflètent."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:

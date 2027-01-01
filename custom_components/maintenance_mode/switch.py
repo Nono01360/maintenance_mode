@@ -43,6 +43,9 @@ class MaintenanceSwitch(MaintenanceEntity, SwitchEntity):
             # serveur (`maintenance_mode/get_client`) quand cette empreinte change
             "rights_rev": m.rights_revision,
             "message": m.config["message"],
+            "message_i18n": m.config["message_i18n"],
+            "message_admin_i18n": m.config["message_admin_i18n"],
+            "block_theme": m.config["block_theme"],
             "banner_mode": m.config["banner_mode"],
             "banner_scroll": m.config["banner_scroll"],
             "compat_mode": m.config["compat_mode"],

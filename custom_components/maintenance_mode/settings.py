@@ -15,6 +15,7 @@ from .notifications import clean_notify_entities, clean_notify_texts
 from .const import MAX_CONFIRM_THRESHOLD, MAX_DURATION_MINUTES, MAX_EXCLUDED_LABELS, BANNER_MODES, DEFAULT_MESSAGE, FORBIDDEN_NOTIFY, NOTIFY_KINDS, SEVERITIES
 from .access import SAFE_ID
 from .audit import SENSITIVE_SETTINGS
+from .blockpage import clean_messages, clean_theme
 from .categories import clean_categories
 from .history_tools import MAX_NOTE, clean_note
 from .window import parse_iso
@@ -127,6 +128,12 @@ class SettingsMixin:
             cfg["warn_minutes"] = max(1, min(1440, int(changes["warn_minutes"])))
         if "end_soon_minutes" in changes:
             cfg["end_soon_minutes"] = max(1, min(1440, int(changes["end_soon_minutes"])))
+        if "message_i18n" in changes:
+            cfg["message_i18n"] = clean_messages(changes["message_i18n"])
+        if "message_admin_i18n" in changes:
+            cfg["message_admin_i18n"] = clean_messages(changes["message_admin_i18n"])
+        if "block_theme" in changes:
+            cfg["block_theme"] = clean_theme(changes["block_theme"])
         if "message" in changes:
             cfg["message"] = str(changes["message"]).strip()[:255] or DEFAULT_MESSAGE
         if "notify_services" in changes:

@@ -11,6 +11,7 @@ from dateutil.relativedelta import relativedelta
 
 from homeassistant.util import dt as dt_util
 
+from .blockpage import clean_status_notes
 from .errors import MaintenanceError
 from .const import MAX_OCCURRENCES, MAX_PAGES, REPEATS, SEVERITIES
 
@@ -98,6 +99,7 @@ class Window:
     capped: bool = False  # la fin a été ramenée à la durée maximale
     notify_end: bool = False  # « me prévenir à la fin » : notification de fin même si ce type est désactivé
     severity: str = "blocking"  # info | warning | blocking (voir SEVERITIES)
+    status_notes: list[dict[str, str]] = field(default_factory=list)  # journal de progression (blockpage.py), effacé à la fin
     category: str = ""  # identifiant d'une catégorie (categories.py) ; vide = aucune
     blackout_override: bool = False  # démarrée en dérogeant à une plage interdite (propriétaire)
 
@@ -119,6 +121,7 @@ class Window:
             "notify_end": self.notify_end,
             "blackout_override": self.blackout_override,
             "category": self.category,
+            "status_notes": [dict(n) for n in self.status_notes],      # public : affiché sur la page de blocage
         }
         if not public:
             data["started_by"] = self.started_by
@@ -146,6 +149,7 @@ class Window:
             severity=data.get("severity") if data.get("severity") in SEVERITIES else "blocking",
             blackout_override=bool(data.get("blackout_override", False)),
             category=str(data.get("category") or "")[:64],
+            status_notes=clean_status_notes(data.get("status_notes")),
         )
 
     def next_occurrence(self, now: datetime) -> Window:
@@ -154,7 +158,7 @@ class Window:
             start, end = shift(start, end, self.repeat, self.anchor_day)
             if start > now:
                 break
-        return replace(self, id=uuid.uuid4().hex[:8], start=start, end=end, started_by="", capped=False)
+        return replace(self, id=uuid.uuid4().hex[:8], start=start, end=end, started_by="", capped=False, status_notes=[])
 
     def occurrences(self, until: datetime) -> Iterator[tuple[datetime, datetime | None]]:
         """Occurrences (la 1re est la fenêtre elle-même) jusqu'à `until`."""

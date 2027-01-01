@@ -19,6 +19,7 @@ from .manager import get_manager
 from .ws_common import _command
 from .ws_config import ws_preview_text, ws_update_config
 from .ws_history import COMMANDS as HISTORY_COMMANDS
+from .ws_progress import COMMANDS as PROGRESS_COMMANDS
 from .ws_transfer import COMMANDS as TRANSFER_COMMANDS
 
 DATETIME = vol.Any(None, cv.datetime)
@@ -288,6 +289,7 @@ COMMANDS = (
     ws_update_config,
     ws_preview_text,
     *HISTORY_COMMANDS,
+    *PROGRESS_COMMANDS,
     *TRANSFER_COMMANDS,
 )
 

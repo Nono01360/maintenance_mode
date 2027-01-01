@@ -21,7 +21,7 @@ from .history_tools import availability, enrich
 from .window import iso
 
 _SETTINGS_KEYS = (
-    "automations", "allowed_users", "warn_minutes", "end_soon_minutes", "message",
+    "automations", "allowed_users", "warn_minutes", "end_soon_minutes", "message", "message_i18n", "message_admin_i18n", "block_theme",
     "notify_services", "notify_kinds", "notify_matrix", "notify_entities", "notify_texts", "banner_mode", "banner_scroll", "compat_mode", "max_duration_minutes", "blackouts", "confirm_threshold",
     "selected_labels", "selected_areas", "excluded_automations", "excluded_labels", "categories",
 )
